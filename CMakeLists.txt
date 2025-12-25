@@ -1,0 +1,57 @@
+cmake_minimum_required(VERSION 3.19)
+project(QRV LANGUAGES CXX)
+
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets MultimediaWidgets LinguistTools)
+find_package(tomlplusplus REQUIRED)
+
+qt_standard_project_setup()
+
+qt_add_executable(QRV
+    WIN32 MACOSX_BUNDLE
+    main.cpp
+    src/mainwindow.cpp
+    src/devices.cpp
+    src/deviceDialog.cpp
+    src/nvrDialog.cpp
+    src/cameraDialog.cpp
+    src/channelDialog.cpp
+    src/deviceModel.cpp
+    include/mainwindow.h
+    include/devices.h
+    include/deviceDialog.h
+    include/nvrDialog.h
+    include/cameraDialog.h
+    include/channelDialog.h
+    include/deviceModel.h
+    forms/mainwindow.ui
+    forms/deviceDialog.ui
+    forms/channelDialog.ui
+)
+
+qt_add_translations(
+    TARGETS QRV
+    TS_FILES QRV_en_US.ts
+)
+
+target_link_libraries(QRV
+    PRIVATE
+        Qt::Core
+        Qt::Widgets
+        Qt::MultimediaWidgets
+        tomlplusplus::tomlplusplus
+)
+
+include(GNUInstallDirs)
+
+install(TARGETS QRV
+    BUNDLE  DESTINATION .
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)
+
+qt_generate_deploy_app_script(
+    TARGET QRV
+    OUTPUT_SCRIPT deploy_script
+    NO_UNSUPPORTED_PLATFORM_ERROR
+)
+install(SCRIPT ${deploy_script})

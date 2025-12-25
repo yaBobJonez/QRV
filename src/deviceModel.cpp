@@ -1,0 +1,181 @@
+#include <QFile>
+#include <QJsonArray>
+#include <QStandardPaths>
+#include "../include/deviceModel.h"
+
+DeviceModel::DeviceModel(QObject *parent) : QAbstractItemModel(parent)
+{
+    QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    load(dataPath + "/devices.json");
+}
+
+int DeviceModel::rowCount(const QModelIndex &parent) const
+{
+    if (!parent.isValid())
+        return devices.size();
+    
+    auto streamable = static_cast<Streamable*>(parent.internalPointer());
+    if (auto nvr = dynamic_cast<NVR*>(streamable))
+        return nvr->channels.size();
+    
+    return 0;
+}
+
+int DeviceModel::columnCount(const QModelIndex &parent) const
+{
+    return 2;
+}
+
+QVariant DeviceModel::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || role != Qt::DisplayRole)
+        return {};
+
+    if (index.parent().isValid()) {
+        auto channel = static_cast<Channel*>(index.internalPointer());
+        switch (index.column()) {
+            case 0: return channel->name;
+            case 1: return channel->stream;
+        }
+    } else {
+        auto device = static_cast<Device*>(index.internalPointer());
+        switch (index.column()) {
+            case 0: return device->name;
+            case 1: return device->driver;
+        }
+    }
+
+    return {};
+}
+
+QVariant DeviceModel::headerData(int section, Qt::Orientation orientation, int role) const
+{
+    if (orientation == Qt::Horizontal && role == Qt::DisplayRole) {
+        switch (section) {
+            case 0: return tr("Name");
+            case 1: return tr("Device");
+        }
+    }
+    return {};
+}
+
+QModelIndex DeviceModel::parent(const QModelIndex &index) const
+{
+    if (!index.isValid())
+        return {};
+
+    auto child = static_cast<Streamable*>(index.internalPointer());
+    NVR *parent = child->parent;
+    if (parent)
+        for (size_t i = 0; i < devices.size(); i++)
+            if (devices[i].get() == parent)
+                return createIndex(i, 0, parent);
+
+    return {};
+}
+
+QModelIndex DeviceModel::index(int row, int column, const QModelIndex &parent) const
+{
+    if (!hasIndex(row, column, parent))
+        return {};
+    
+    if (!parent.isValid())
+        return createIndex(row, column, devices[row].get());
+
+    auto nvr = static_cast<NVR*>(parent.internalPointer());
+    return createIndex(row, column, nvr->channels[row].get());
+}
+
+void DeviceModel::load(const QString& filename)
+{
+    QFile file(filename);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        qWarning() << "Could not open file for reading:" << filename;
+        return;
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+    QJsonDocument doc = QJsonDocument::fromJson(data);
+    
+    if (doc.isNull() || !doc.isArray()) {
+        qWarning() << "Invalid JSON format.";
+        return;
+    }
+
+    QJsonArray deviceArray = doc.array();
+    for (const QJsonValue& value : deviceArray) {
+        if (!value.isObject())
+            continue;
+        QJsonObject deviceJson = value.toObject();
+        
+        QString type = deviceJson["type"].toString();
+        if (type == "NVR")
+            devices.push_back(NVR::load(deviceJson));
+        else if (type == "Camera")
+            devices.push_back(Camera::load(deviceJson));
+    }
+
+    beginResetModel();
+    endResetModel();
+}
+
+void DeviceModel::save(const QString &filename)
+{
+    QFile file(filename);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        qWarning() << "Could not open file for writing:" << filename;
+        return;
+    }
+
+    QJsonArray deviceArray;
+    for (const auto& device : devices) {
+        QJsonObject deviceJson = device->save();
+        deviceArray.append(deviceJson);
+    }
+
+    QJsonDocument doc(deviceArray);
+    file.write(doc.toJson());
+    file.close();
+}
+
+void DeviceModel::addDevice(Device *device)
+{
+    beginInsertRows(QModelIndex(), devices.size(), devices.size());
+    devices.push_back(std::unique_ptr<Device>(device));
+    endInsertRows();
+}
+
+void DeviceModel::addChannel(Channel *channel)
+{
+    NVR* nvr = dynamic_cast<NVR*>(channel->parent);
+    if (!nvr)
+        return;
+
+    int parentRow = -1;
+    for (size_t i = 0; i < devices.size(); i++) {
+        if (devices[i].get() == nvr) {
+            parentRow = i;
+            break;
+        }
+    }
+    QModelIndex parentIndex = index(parentRow, 0, {});
+    size_t row = nvr->channels.size();
+
+    beginInsertRows(parentIndex, row, row);
+    nvr->addChannel(channel);
+    endInsertRows();
+}
+
+void DeviceModel::removeStreamable(const QModelIndex &index)
+{
+    int row = index.row();
+    
+    beginRemoveRows(index.parent(), row, row);
+    if (index.parent().isValid()) {
+        auto nvr = static_cast<NVR*>(index.parent().internalPointer());
+        nvr->channels.erase(nvr->channels.begin() + row);
+    } else
+        devices.erase(devices.begin() + row);
+    endRemoveRows();
+}
