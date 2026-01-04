@@ -11,6 +11,7 @@
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
+    , nm(new QNetworkAccessManager(this))
 {
     ui->setupUi(this);
 
@@ -46,7 +47,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::on_addNvr()
 {
-    NvrDialog dialog(driversDir);
+    NvrDialog dialog(nm, driversDir);
     if (dialog.exec() == QDialog::Accepted)
         model->addDevice(dialog.device);
 }
@@ -67,7 +68,7 @@ void MainWindow::on_addChannel()
 
 void MainWindow::on_addCamera()
 {
-    CameraDialog dialog(driversDir);
+    CameraDialog dialog(nm, driversDir);
     if (dialog.exec() == QDialog::Accepted)
         model->addDevice(dialog.device);
 }
@@ -80,10 +81,10 @@ void MainWindow::on_editDeviceBtn_clicked()
     auto selectedItem = static_cast<Streamable*>(index.internalPointer());
     
     if (auto nvr = dynamic_cast<NVR*>(selectedItem)) {
-        NvrDialog dialog(driversDir, nvr);
+        NvrDialog dialog(nm, driversDir, nvr);
         dialog.exec();
     } else if (auto camera = dynamic_cast<Camera*>(selectedItem)) {
-        CameraDialog dialog(driversDir, camera);
+        CameraDialog dialog(nm, driversDir, camera);
         dialog.exec();
     } else if (auto channel = dynamic_cast<Channel*>(selectedItem)) {
         ChannelDialog dialog(channel->parent, channel);

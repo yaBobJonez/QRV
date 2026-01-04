@@ -1,4 +1,5 @@
 #include "include/mainwindow.h"
+#include "include/driver.h"
 
 #include <QApplication>
 #include <QLocale>

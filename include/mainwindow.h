@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QDir>
+#include <QNetworkAccessManager>
 #include "deviceModel.h"
 
 QT_BEGIN_NAMESPACE
@@ -29,6 +30,7 @@ public slots:
 
 private:
     Ui::MainWindow *ui;
+    QNetworkAccessManager *nm;
     DeviceModel *model;
     QString driversDir;
 };

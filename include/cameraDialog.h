@@ -6,10 +6,11 @@ class CameraDialog : public DeviceDialog
 
 public:
     explicit CameraDialog(
+        QNetworkAccessManager *nm,
         const QString& driversPath,
         Camera *camera = nullptr,
         QWidget *parent = nullptr
     );
 
-    bool applyChanges() override;
+    void applyChanges() override;
 };

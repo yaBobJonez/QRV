@@ -1,13 +1,15 @@
 #include "../include/cameraDialog.h"
+#include "../include/driver.h"
 #include "../forms/ui_deviceDialog.h"
+#include <QMessageBox>
 
-CameraDialog::CameraDialog(const QString& driversPath, Camera *camera, QWidget *parent)
-: DeviceDialog(driversPath + "/camera", camera, parent)
+CameraDialog::CameraDialog(QNetworkAccessManager *nm, const QString& driversPath, Camera *camera, QWidget *parent)
+: DeviceDialog(nm, driversPath + "/camera", camera, parent)
 {
     setWindowTitle(tr("Camera Properties"));
 }
 
-bool CameraDialog::applyChanges()
+void CameraDialog::applyChanges()
 {
     if (!device) {
         device = new NVR(
@@ -19,6 +21,12 @@ bool CameraDialog::applyChanges()
             ui->passwordEdit->text()
         );
     }
-    
-    return true;
+
+    auto driver = new Driver(nm, device, this);
+    driver->authenticate([this](bool result) {
+        if (result)
+            accept();
+        else
+            QMessageBox::warning(this, tr("Connection error"), tr("Can't connect to device, check your credentials"));
+    });
 }

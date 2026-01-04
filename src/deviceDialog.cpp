@@ -4,10 +4,10 @@
 #include "../include/deviceDialog.h"
 #include "../forms/ui_deviceDialog.h"
 
-DeviceDialog::DeviceDialog(const QString& driversPath, Device *device, QWidget *parent)
+DeviceDialog::DeviceDialog(QNetworkAccessManager *nm, const QString& driversPath, Device *device, QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::DeviceDialog)
-    , driversDir(driversPath, "*.toml"), device(device)
+    , nm(nm), driversDir(driversPath, "*.toml"), device(device)
 {
     ui->setupUi(this);
     
@@ -66,6 +66,5 @@ void DeviceDialog::on_buttonBox_accepted()
         device->password = ui->passwordEdit->text();
     }
 
-    if (applyChanges())
-        accept();
+    applyChanges();
 }

@@ -1,8 +1,9 @@
 cmake_minimum_required(VERSION 3.19)
 project(QRV LANGUAGES CXX)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Widgets MultimediaWidgets LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets MultimediaWidgets Network LinguistTools)
 find_package(tomlplusplus REQUIRED)
+add_subdirectory(third-party)
 
 qt_standard_project_setup()
 
@@ -10,6 +11,7 @@ qt_add_executable(QRV
     WIN32 MACOSX_BUNDLE
     main.cpp
     src/mainwindow.cpp
+    src/driver.cpp
     src/devices.cpp
     src/deviceDialog.cpp
     src/nvrDialog.cpp
@@ -17,6 +19,7 @@ qt_add_executable(QRV
     src/channelDialog.cpp
     src/deviceModel.cpp
     include/mainwindow.h
+    include/driver.h
     include/devices.h
     include/deviceDialog.h
     include/nvrDialog.h
@@ -38,7 +41,9 @@ target_link_libraries(QRV
         Qt::Core
         Qt::Widgets
         Qt::MultimediaWidgets
+        Qt::Network
         tomlplusplus::tomlplusplus
+        jsoncons::jsoncons
 )
 
 include(GNUInstallDirs)

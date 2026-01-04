@@ -80,3 +80,7 @@ CMakeLists.txt.user*
 .rcc/
 .uic/
 /build*/
+
+# External in-tree libraries
+/third-party/**
+!/third-party/*

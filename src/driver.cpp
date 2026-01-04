@@ -1,0 +1,320 @@
+#include "../include/driver.h"
+
+#include <jsoncons_ext/jmespath/jmespath.hpp>
+#include <QStack>
+#include <QDir>
+#include <QByteArray>
+#include <QRestReply>
+#include <QUrlQuery>
+#include <QXmlStreamReader>
+#include <QStandardPaths>
+#include <QMessageBox>
+
+Driver::Driver(QNetworkAccessManager *nm, Device *device, QObject *parent)
+: QObject(parent), nm(nm), device(device)
+{
+    QString driversDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/drivers";
+    if (dynamic_cast<NVR*>(device))
+        driversDir.append("/NVR");
+    else
+        driversDir.append("/camera");
+    const auto driverFilename = QDir(driversDir).absoluteFilePath(device->driver + ".toml").toStdString();
+    try {
+        file = toml::parse_file(driverFilename);
+    } catch (const toml::parse_error& err) {
+        toml::source_position pos = err.source().begin;
+        auto message = QString("In %1:\n[line %2, column %3] %4")
+            .arg(driverFilename)
+            .arg(pos.line)
+            .arg(pos.column)
+            .arg(err.description());
+        QMessageBox::warning(nullptr, tr("Broken driver"), message);
+    }
+}
+
+void Driver::authenticate(std::function<void(bool)> callback)
+{
+    if (!file.at_path("session.verify").is_table())
+        callback(true);
+    else request("session.verify", [callback](jsoncons::json reply) {
+        if (!reply.is_bool()) {
+            QMessageBox::warning(nullptr, tr("Broken driver"), tr("session.verify must return bool reply"));
+            return;
+        }
+        callback(reply.as_bool());
+    });
+}
+
+void Driver::obtainChannels(std::function<void(jsoncons::json)> callback)
+{
+    if (!file.at_path("channels.list").is_table())
+        return;
+    request("channels.list", [callback](jsoncons::json reply) {
+        if (!reply.is_array()) {
+            QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.list must return array"));
+            return;
+        }
+        size_t i = 1;
+        for (auto& channel : reply.array_range()) {
+            if (!channel.is_object()) {
+                QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.list[%1] must be object").arg(i));
+                return;
+            }
+
+            if (!channel["name"].is_string())
+                channel["name"] = "Channel " + i;
+            
+            if (!channel["stream"].is_int64())
+                channel["stream"] = i;
+            
+            if (channel["substreams"].is_string()) {
+                auto origSubs = QString::fromStdString(channel["substreams"].as_string());
+                std::vector<int> subs;
+                for (const QString& s : origSubs.split(","))
+                    subs.push_back(s.trimmed().toInt());
+                channel["substreams"] = subs;
+            } else if (channel["substreams"].is_array()) {
+                auto subs = channel["substreams"];
+                for (auto it = subs.array_range().begin(); it != subs.array_range().end(); ++it)
+                    if (!it->is_int64()) subs.erase(it);
+                if (subs.size() == 0)
+                    subs.push_back(1);
+                channel["substreams"] = subs;
+            } else
+                channel["substreams"] = std::vector<int> {1};
+
+            ++i;
+        }
+        callback(reply);
+    });
+}
+
+void Driver::request(const std::string& section, std::function<void(jsoncons::json)> callback)
+{
+    auto rt = file.at_path(section);
+    if (!rt.is_table()) {
+        QMessageBox::warning(nullptr, tr("Broken driver"), tr("Unsupported functionality: %1").arg(section));
+        return;
+    }
+    if (!rt["path"].is_string()) {
+        QMessageBox::warning(nullptr, tr("Broken driver"), tr("`path` is required for %1").arg(section));
+        return;
+    }
+    if (rt.at_path("on.status") && rt.at_path("on.response")) {
+        QMessageBox::warning(nullptr, tr("Broken driver"), tr("Can't resolve %1 reply with both on.status and on.response specified").arg(section));
+        return;
+    }
+
+    QByteArray method = rt["method"].value_or("GET");
+    QString path = QString::fromStdString(rt["path"].value_or(""));
+    QUrlQuery params;
+    QString bodyType = rt.at_path("body.type").value_or("");
+    QByteArray bodyContent = rt.at_path("body.content").value_or("");
+
+    if (rt["params"].is_table()) {
+        rt["params"].as_table()->for_each([&](const toml::key& key, toml::value<std::string> val) mutable {
+            QString k = key.data();
+            QString v = resolve(val.value_or(""));
+            params.addQueryItem(k, v);
+        });
+    }
+
+    QUrl url("http://" + device->ip);
+    url.setPath(path);
+    url.setQuery(params);
+    if (!device->username.isEmpty())
+        url.setUserName(device->username);
+    if (!device->password.isEmpty())
+        url.setPassword(device->password);
+    
+    QNetworkRequest request(url);
+    if (!bodyType.isEmpty())
+        request.setHeader(QNetworkRequest::ContentTypeHeader, bodyType);
+    qInfo() << "= Send request";
+    qInfo() << method.toStdString() << url;
+    qInfo() << "BODY:" << bodyContent.toStdString();
+    nm.sendCustomRequest(request, method, bodyContent, this, [=](QRestReply& reply){
+        QString rawBody = reply.readText();
+        qInfo() << "STATUS:" << reply.httpStatus() << (reply.isSuccess()? "success" : "fail");
+        qDebug() << "REPLY:" << rawBody;
+        jsoncons::json body = rawBody.startsWith("<")
+            ? xmlToJson(rawBody)
+            : jsoncons::json::parse(rawBody.toStdString());
+
+        jsoncons::json result = false;
+
+        if (auto onStatus = rt.at_path("on.status")) {
+            qInfo() << "on.status" << (onStatus.is_array()? "array" : onStatus.is_table()? "table" : "error");
+            if (onStatus.is_array()) {
+                onStatus.as_array()->for_each([&](toml::value<int64_t>& expected) {
+                    if (reply.httpStatus() == expected.get()) {
+                        result = true;
+                        return false;
+                    }
+                    return true;
+                });
+            } else if (onStatus.is_table()) {
+                auto actual = std::to_string(reply.httpStatus());
+                onStatus.as_table()->for_each([&](const toml::key& expected, toml::value<std::string>& path) {
+                    if (actual == expected.str()) {
+                        result = jsoncons::jmespath::search(body, path.get());
+                        return false;
+                    }
+                    return true;
+                });
+            } else {
+                QMessageBox::warning(nullptr, tr("Broken driver"), tr("`on.status` must be table or array (in %1)").arg(section));
+            }
+        } else if (auto onResponse = rt.at_path("on.response")) {
+            qInfo() << "on.response" << (onResponse.is_array_of_tables()? "array" : onResponse.is_string()? "string" : "error");
+            if (onResponse.is_array_of_tables()) {
+                onResponse.as_array()->for_each([&](toml::table& branch) {
+                    auto cond = branch["if"];
+                    auto then = branch["then"];
+                    if (!cond.is_string() || !then.is_string()) {
+                        QMessageBox::warning(nullptr, tr("Broken driver"), tr("`on.response` must contain `if` and `then` (in %1)").arg(section));
+                        return false;
+                    }
+                    auto condResult = jsoncons::jmespath::search(body, cond.value_or("`false`"));
+                    if (!condResult.is_bool()) {
+                        QMessageBox::warning(nullptr, tr("Broken driver"), tr("`if` must evaluate to bool (in %1)").arg(section));
+                        return false;
+                    }
+                    if (condResult.as_bool()) {
+                        result = jsoncons::jmespath::search(body, then.value_or(""));
+                        return false;
+                    }
+                    return true;
+                });
+            } else if (onResponse.is_string()) {
+                result = jsoncons::jmespath::search(body, onResponse.value_or(""));
+            } else {
+                QMessageBox::warning(nullptr, tr("Broken driver"), tr("`on.response` must be array or string (in %1)").arg(section));
+            }
+        } else {
+            qInfo() << "no on.*";
+            result = reply.isSuccess();
+        }
+
+        callback(result);
+    });
+}
+
+jsoncons::json Driver::xmlToJson(const QString& data)
+{
+    QStack<jsoncons::json> stack;
+    QXmlStreamReader xml(data);
+
+    while (!xml.atEnd() && !xml.hasError()) {
+        auto token = xml.readNext();
+        switch (token) {
+
+            case QXmlStreamReader::StartElement: {
+                jsoncons::json obj;
+                for (const auto& attr : xml.attributes())
+                    obj["@" + str(attr.name())] = infer(attr.value());
+                stack.push(obj);
+                break;
+            }
+
+            case QXmlStreamReader::EntityReference:
+            case QXmlStreamReader::Characters: {
+                if (stack.isEmpty() || xml.isWhitespace())
+                    break;
+
+                const jsoncons::json text = infer(xml.text());
+                auto& curr = stack.top();
+
+                if (curr.contains("$")) {
+                    auto& prev = curr["$"];
+                    if (prev.is_array())
+                        prev.push_back(text);
+                    else {
+                        jsoncons::json arr(jsoncons::json_array_arg, {prev, text});
+                        curr["$"] = arr;
+                    }
+                } else
+                    curr["$"] = text;
+                
+                break;
+            }
+
+            case QXmlStreamReader::EndElement: {
+                if (stack.size() <= 1)
+                    break;
+                
+                const auto name = str(xml.name());
+                auto curr = stack.pop();
+                auto& parent = stack.top();
+
+                if (curr.empty())
+                    break;
+                if (curr.size() == 1 && curr.contains("$"))
+                    curr = std::move(curr["$"]);
+                
+                if (parent.contains(name)) {
+                    auto& prev = parent[name];
+                    if (prev.is_array())
+                        prev.push_back(curr);
+                    else {
+                        jsoncons::json arr(jsoncons::json_array_arg, {prev, curr});
+                        parent[name] = arr;
+                    }
+                } else
+                    parent[name] = curr;
+
+                break;
+            }
+
+            default: break;
+        }
+    }
+
+    if (xml.hasError())
+        QMessageBox::critical(nullptr, QObject::tr("Driver error"), xml.errorString());
+
+    return stack.top();
+}
+
+QString Driver::resolve(const QString& string) const
+{
+    QString s(string);
+    s.replace("{name}", device->name);
+    s.replace("{ip}", device->ip);
+    s.replace("{port}", QString::number(device->port));
+    s.replace("{username}", device->username);
+    s.replace("{password}", device->password);
+    s.replace("{creds}", getCreds());
+    return s;
+}
+
+QString Driver::getCreds() const
+{
+    QString s = device->ip;
+    if (!device->username.isEmpty())
+        s.prepend(device->username + "@");
+    if (!device->password.isEmpty())
+        s.insert(s.indexOf("@"), ":" + device->password);
+    return s;
+}
+
+jsoncons::json Driver::infer(const QStringView &value)
+{
+    if (value == "true")
+        return true;
+    if (value == "false")
+        return false;
+    bool ok;
+    int i = value.toInt(&ok);
+    if (ok)
+        return i;
+    double d = value.toDouble(&ok);
+    if (ok)
+        return d;
+    return value.toString().toStdString();
+}
+
+std::string Driver::str(const QStringView& value)
+{
+    return value.toString().toStdString();
+}

@@ -6,10 +6,11 @@ class NvrDialog : public DeviceDialog
 
 public:
     explicit NvrDialog(
+        QNetworkAccessManager *nm,
         const QString& driversPath,
         NVR *nvr = nullptr,
         QWidget *parent = nullptr
     );
 
-    bool applyChanges() override;
+    void applyChanges() override;
 };

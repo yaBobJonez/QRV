@@ -2,6 +2,7 @@
 
 #include <QDialog>
 #include <QDir>
+#include <QNetworkAccessManager>
 #include "devices.h"
 
 QT_BEGIN_NAMESPACE
@@ -16,6 +17,7 @@ class DeviceDialog : public QDialog
 
 public:
     explicit DeviceDialog(
+        QNetworkAccessManager *nm,
         const QString& driversPath,
         Device *device = nullptr,
         QWidget *parent = nullptr
@@ -30,8 +32,9 @@ public slots:
     void on_buttonBox_accepted();
 
 protected:
-    virtual bool applyChanges() = 0;
+    virtual void applyChanges() = 0;
 
     Ui::DeviceDialog *ui;
+    QNetworkAccessManager *nm;
     QDir driversDir;
 };
