@@ -1,12 +1,13 @@
 #include <QMessageBox>
 #include <QRegularExpressionValidator>
 #include "../include/channelDialog.h"
+#include "../include/driver.h"
 #include "../forms/ui_channelDialog.h"
 
-ChannelDialog::ChannelDialog(NVR *nvr, Channel *channel, QWidget *parent)
+ChannelDialog::ChannelDialog(QNetworkAccessManager *nm, NVR *nvr, Channel *channel, QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::ChannelDialog)
-    , channel(channel), nvr(nvr)
+    , nm(nm), channel(channel), nvr(nvr)
 {
     ui->setupUi(this);
 
@@ -57,5 +58,15 @@ void ChannelDialog::on_buttonBox_accepted()
         channel->stream = ui->streamsSpin->value();
         channel->substreams = subs;
     }
-    accept();
+
+    auto driver = new Driver(nm, nvr, this);
+    driver->getStatus(channel->stream, [this](std::optional<bool> status) {
+        if (!status) {
+            QMessageBox::warning(this, tr("Connection error"), tr("Selected stream not found in NVR"));
+            return;
+        }
+        
+        channel->status = *status ? tr("Online") : tr("Offline");
+        accept();
+    });
 }

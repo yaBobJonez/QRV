@@ -31,11 +31,26 @@ void NvrDialog::applyChanges()
             QMessageBox::warning(this, tr("Connection error"), tr("Can't connect to device, check your credentials"));
             return;
         }
-        if (editMode)
-            accept();
-        else driver->obtainChannels([this](jsoncons::json channels) {
-            auto nvr = static_cast<NVR*>(device);
+
+        auto nvr = static_cast<NVR*>(device);
+        nvr->status = tr("Online");
+
+        if (editMode) {
+            driver->getStatuses([this, nvr](jsoncons::json statuses) {
+                for (const auto& channel : nvr->channels) {
+                    auto stream = QString::number(channel.get()->stream).toStdString();
+                    if (statuses.contains(stream))
+                        channel.get()->status = statuses[stream].as_bool()
+                            ? tr("Online")
+                            : tr("Offline");
+                }
+                
+                accept();
+            });
+        }
+        else driver->obtainChannels([this, nvr, driver](jsoncons::json channels) {
             nvr->channels.clear();
+            
             for (const auto& channel : channels.array_range()) {
                 QString name = QString::fromStdString(channel["name"].as<std::string>());
                 int stream = channel["stream"].as<int>();
@@ -44,7 +59,18 @@ void NvrDialog::applyChanges()
                     substreams.append(s);
                 nvr->addChannel(new Channel(nvr, name, stream, substreams));
             }
-            accept();
+
+            driver->getStatuses([this, nvr](jsoncons::json statuses) {
+                for (const auto& channel : nvr->channels) {
+                    auto stream = QString::number(channel.get()->stream).toStdString();
+                    if (statuses.contains(stream))
+                        channel.get()->status = statuses[stream].as_bool()
+                            ? tr("Online")
+                            : tr("Offline");
+                }
+                
+                accept();
+            });
         });
     });
 }

@@ -1,4 +1,5 @@
 #include <QFile>
+#include <QIcon>
 #include <QJsonArray>
 #include <QStandardPaths>
 #include "../include/deviceModel.h"
@@ -23,26 +24,35 @@ int DeviceModel::rowCount(const QModelIndex &parent) const
 
 int DeviceModel::columnCount(const QModelIndex &parent) const
 {
-    return 2;
+    return 3;
 }
 
 QVariant DeviceModel::data(const QModelIndex &index, int role) const
 {
-    if (!index.isValid() || role != Qt::DisplayRole)
+    if (!index.isValid())
         return {};
 
-    if (index.parent().isValid()) {
-        auto channel = static_cast<Channel*>(index.internalPointer());
-        switch (index.column()) {
-            case 0: return channel->name;
-            case 1: return channel->stream;
+    if (role == Qt::DisplayRole) {
+        if (index.parent().isValid()) {
+            auto channel = static_cast<Channel*>(index.internalPointer());
+            switch (index.column()) {
+                case 0: return channel->name;
+                case 1: return channel->stream;
+                case 2: return channel->status;
+            }
+        } else {
+            auto device = static_cast<Device*>(index.internalPointer());
+            switch (index.column()) {
+                case 0: return device->name;
+                case 1: return device->driver;
+                case 2: return device->status;
+            }
         }
-    } else {
-        auto device = static_cast<Device*>(index.internalPointer());
-        switch (index.column()) {
-            case 0: return device->name;
-            case 1: return device->driver;
-        }
+    } else if (role == Qt::DecorationRole && index.column() == 2) {
+        auto status = static_cast<Streamable*>(index.internalPointer())->status;
+        if (status == tr("Online")) return QIcon(":/status/online.png");
+        if (status == tr("Offline")) return QIcon(":/status/offline.png");
+        else return QIcon(":/status/unknown.png");
     }
 
     return {};
@@ -54,6 +64,7 @@ QVariant DeviceModel::headerData(int section, Qt::Orientation orientation, int r
         switch (section) {
             case 0: return tr("Name");
             case 1: return tr("Device");
+            case 2: return tr("Status");
         }
     }
     return {};

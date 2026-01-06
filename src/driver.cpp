@@ -48,8 +48,8 @@ void Driver::authenticate(std::function<void(bool)> callback)
 void Driver::obtainChannels(std::function<void(jsoncons::json)> callback)
 {
     if (!file.at_path("channels.list").is_table())
-        return;
-    request("channels.list", [callback](jsoncons::json reply) {
+        callback(jsoncons::json(jsoncons::json_array_arg));
+    else request("channels.list", [callback](jsoncons::json reply) {
         if (!reply.is_array()) {
             QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.list must return array"));
             return;
@@ -89,8 +89,97 @@ void Driver::obtainChannels(std::function<void(jsoncons::json)> callback)
     });
 }
 
-void Driver::request(const std::string& section, std::function<void(jsoncons::json)> callback)
+void Driver::getStatuses(std::function<void(jsoncons::json)> callback)
 {
+    
+    auto result = std::make_shared<jsoncons::json>();
+    auto nvr = dynamic_cast<NVR*>(device);
+
+    if (!nvr) {
+        callback(*result);
+    }
+    else if (file.at_path("channels.status.all").is_table()) {
+        request("channels.status.all", [callback, result](jsoncons::json reply) {
+            if (!reply.is_array()) {
+                QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.status.all must return array"));
+                return;
+            }
+            
+            for (auto& channel : reply.array_range()) {
+                if (!channel.is_object()) {
+                    QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.status.all[n] must be object"));
+                    return;
+                }
+                if (!channel["stream"].is_int64() || !channel["online"].is_bool())
+                    continue;
+
+                auto stream = QString::number(channel["stream"].as<int>()).toStdString();
+                bool online = channel["online"].as_bool();
+
+                (*result)[stream] = online;
+            }
+            callback(*result);
+        });
+    }
+    else if (file.at_path("channels.status").is_table()) {
+        auto pending = std::make_shared<int>(nvr->channels.size());
+        if (*pending == 0) {
+            callback(*result);
+            return;
+        }
+
+        for (const auto& channel : nvr->channels) {
+            auto stream = channel.get()->stream;
+            getStatus(stream, [callback, stream, result, pending](std::optional<bool> reply) {
+                if (reply)
+                    (*result)[QString::number(stream).toStdString()] = *reply;
+                
+                if (--(*pending) == 0)
+                    callback(*result);
+            });
+        }
+    }
+    else callback(*result);
+}
+
+void Driver::getStatus(int stream, std::function<void(std::optional<bool>)> callback)
+{
+    if (stream == -1) {
+        if (!file.at_path("device.status").is_table())
+            callback(std::nullopt);
+        else request("device.status", [callback](jsoncons::json reply) {
+            if (!reply.is_bool()) {
+                QMessageBox::warning(nullptr, tr("Broken driver"), tr("device.status must return bool reply"));
+                return;
+            }
+            callback(reply.as_bool());
+        });
+    }
+    else if (file.at_path("channels.status").is_table()) {
+        request("channels.status", [callback, stream](jsoncons::json reply) {
+            if (reply.is_bool())
+                callback(reply.as_bool());
+            else
+                callback(std::nullopt);
+        }, stream);
+    }
+    else if (file.at_path("channels.status.all").is_table()) {
+        getStatuses([callback, stream](jsoncons::json reply) {
+            auto s = QString::number(stream).toStdString();
+            if (reply.contains(s))
+                callback(reply[s].as_bool());
+            else
+                callback(std::nullopt);
+        });
+    }
+    else callback(std::nullopt);
+}
+
+void Driver::request(
+    const std::string& section,
+    std::function<void(jsoncons::json)> callback,
+    int stream
+) {
     auto rt = file.at_path(section);
     if (!rt.is_table()) {
         QMessageBox::warning(nullptr, tr("Broken driver"), tr("Unsupported functionality: %1").arg(section));
@@ -111,10 +200,11 @@ void Driver::request(const std::string& section, std::function<void(jsoncons::js
     QString bodyType = rt.at_path("body.type").value_or("");
     QByteArray bodyContent = rt.at_path("body.content").value_or("");
 
+    path = resolve(path, stream);
     if (rt["params"].is_table()) {
         rt["params"].as_table()->for_each([&](const toml::key& key, toml::value<std::string> val) mutable {
             QString k = key.data();
-            QString v = resolve(val.value_or(""));
+            QString v = resolve(val.value_or(""), stream);
             params.addQueryItem(k, v);
         });
     }
@@ -276,7 +366,7 @@ jsoncons::json Driver::xmlToJson(const QString& data)
     return stack.top();
 }
 
-QString Driver::resolve(const QString& string) const
+QString Driver::resolve(const QString& string, int stream) const
 {
     QString s(string);
     s.replace("{name}", device->name);
@@ -285,6 +375,7 @@ QString Driver::resolve(const QString& string) const
     s.replace("{username}", device->username);
     s.replace("{password}", device->password);
     s.replace("{creds}", getCreds());
+    s.replace("{stream}", QString::number(stream));
     return s;
 }
 

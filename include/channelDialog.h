@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QNetworkAccessManager>
 #include "devices.h"
 
 QT_BEGIN_NAMESPACE
@@ -15,6 +16,7 @@ class ChannelDialog : public QDialog
 
 public:
     explicit ChannelDialog(
+        QNetworkAccessManager *nm,
         NVR *nvr,
         Channel *channel = nullptr,
         QWidget *parent = nullptr
@@ -28,5 +30,6 @@ public slots:
 
 private:
     Ui::ChannelDialog *ui;
+    QNetworkAccessManager *nm;
     NVR *nvr;
 };

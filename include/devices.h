@@ -16,13 +16,14 @@ public:
         const QString& name,
         NVR *parent = nullptr
     )
-    : name(name), parent(parent) {}
+    : name(name), parent(parent), status(QObject::tr("Unknown")) {}
     virtual ~Streamable() = default;
 
     int row() const;
     
     NVR *parent;
     QString name;
+    QString status;
 };
 
 

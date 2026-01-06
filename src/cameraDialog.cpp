@@ -23,10 +23,13 @@ void CameraDialog::applyChanges()
     }
 
     auto driver = new Driver(nm, device, this);
-    driver->authenticate([this](bool result) {
-        if (result)
-            accept();
-        else
+    driver->authenticate([=](bool result) {
+        if (!result) {
             QMessageBox::warning(this, tr("Connection error"), tr("Can't connect to device, check your credentials"));
+            return;
+        }
+
+        device->status = tr("Online");
+        accept();
     });
 }

@@ -60,7 +60,7 @@ void MainWindow::on_addChannel()
     auto selectedItem = static_cast<Streamable*>(index.internalPointer());
 
     if (auto nvr = dynamic_cast<NVR*>(selectedItem)) {
-        ChannelDialog dialog(nvr);
+        ChannelDialog dialog(nm, nvr);
         if (dialog.exec() == QDialog::Accepted)
             model->addChannel(dialog.channel);
     }
@@ -87,7 +87,7 @@ void MainWindow::on_editDeviceBtn_clicked()
         CameraDialog dialog(nm, driversDir, camera);
         dialog.exec();
     } else if (auto channel = dynamic_cast<Channel*>(selectedItem)) {
-        ChannelDialog dialog(channel->parent, channel);
+        ChannelDialog dialog(nm, channel->parent, channel);
         dialog.exec();
     }
 }

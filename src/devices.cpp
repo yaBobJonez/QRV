@@ -1,6 +1,7 @@
 #include <QJsonArray>
 #include <QJsonValue>
 #include "../include/devices.h"
+#include "../include/driver.h"
 
 int Streamable::row() const
 {

@@ -14,18 +14,24 @@ public:
 
     void authenticate(std::function<void(bool)> callback);
     void obtainChannels(std::function<void(jsoncons::json)> callback);
+    void getStatuses(std::function<void(jsoncons::json)> callback);
+    void getStatus(int stream, std::function<void(std::optional<bool>)> callback);
 
 protected:
     QRestAccessManager nm;
     Device *device;
     toml::table file;
 
-    void request(const std::string& section, std::function<void(jsoncons::json)> callback);
+    void request(
+        const std::string& section,
+        std::function<void(jsoncons::json)> callback,
+        int stream = 0
+    );
 
     static jsoncons::json xmlToJson(const QString& data);
 
 private:
-    QString resolve(const QString& string) const;
+    QString resolve(const QString& string, int stream) const;
     QString getCreds() const;
     
     static jsoncons::json infer(const QStringView& value);

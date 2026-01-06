@@ -31,6 +31,15 @@ qt_add_executable(QRV
     forms/channelDialog.ui
 )
 
+qt_add_resources(QRV "status-images"
+    PREFIX "/"
+    BASE "resources"
+    FILES
+        resources/status/online.png
+        resources/status/offline.png
+        resources/status/unknown.png
+)
+
 qt_add_translations(
     TARGETS QRV
     TS_FILES QRV_en_US.ts
