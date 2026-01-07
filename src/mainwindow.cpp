@@ -29,7 +29,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->addMenuBtn->setMenu(addMenu);
 
     driversDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/drivers";
-    model = new DeviceModel(this);
+    model = new DeviceModel(nm, this);
 
     ui->devicesTree->setModel(model);
     ui->live_devicesTree->setModel(model);

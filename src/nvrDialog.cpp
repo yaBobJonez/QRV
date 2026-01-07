@@ -17,7 +17,6 @@ void NvrDialog::applyChanges()
     if (!device) {
         device = new NVR(
             ui->nameEdit->text().trimmed(),
-            ui->driverCombo->currentText(),
             ui->ipEdit->text(),
             ui->portSpin->value(),
             ui->usernameEdit->text(),
@@ -25,8 +24,8 @@ void NvrDialog::applyChanges()
         );
     }
 
-    auto driver = new Driver(nm, device, this);
-    driver->authenticate([=](bool result) {
+    device->setDriver(nm, ui->driverCombo->currentText());
+    device->driver->authenticate([this, editMode](bool result) {
         if (!result) {
             QMessageBox::warning(this, tr("Connection error"), tr("Can't connect to device, check your credentials"));
             return;
@@ -36,7 +35,7 @@ void NvrDialog::applyChanges()
         nvr->status = tr("Online");
 
         if (editMode) {
-            driver->getStatuses([this, nvr](jsoncons::json statuses) {
+            device->driver->getStatuses([this, nvr](jsoncons::json statuses) {
                 for (const auto& channel : nvr->channels) {
                     auto stream = QString::number(channel.get()->stream).toStdString();
                     if (statuses.contains(stream))
@@ -48,7 +47,7 @@ void NvrDialog::applyChanges()
                 accept();
             });
         }
-        else driver->obtainChannels([this, nvr, driver](jsoncons::json channels) {
+        else device->driver->obtainChannels([this, nvr](jsoncons::json channels) {
             nvr->channels.clear();
             
             for (const auto& channel : channels.array_range()) {
@@ -60,7 +59,7 @@ void NvrDialog::applyChanges()
                 nvr->addChannel(new Channel(nvr, name, stream, substreams));
             }
 
-            driver->getStatuses([this, nvr](jsoncons::json statuses) {
+            device->driver->getStatuses([this, nvr](jsoncons::json statuses) {
                 for (const auto& channel : nvr->channels) {
                     auto stream = QString::number(channel.get()->stream).toStdString();
                     if (statuses.contains(stream))

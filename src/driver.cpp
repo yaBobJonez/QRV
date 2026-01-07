@@ -10,15 +10,15 @@
 #include <QStandardPaths>
 #include <QMessageBox>
 
-Driver::Driver(QNetworkAccessManager *nm, Device *device, QObject *parent)
-: QObject(parent), nm(nm), device(device)
+Driver::Driver(QNetworkAccessManager *nm, QString name, Device *device)
+: nm(nm), name(name), device(device)
 {
     QString driversDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/drivers";
     if (dynamic_cast<NVR*>(device))
         driversDir.append("/NVR");
     else
         driversDir.append("/camera");
-    const auto driverFilename = QDir(driversDir).absoluteFilePath(device->driver + ".toml").toStdString();
+    const auto driverFilename = QDir(driversDir).absoluteFilePath(name + ".toml").toStdString();
     try {
         file = toml::parse_file(driverFilename);
     } catch (const toml::parse_error& err) {
@@ -28,7 +28,7 @@ Driver::Driver(QNetworkAccessManager *nm, Device *device, QObject *parent)
             .arg(pos.line)
             .arg(pos.column)
             .arg(err.description());
-        QMessageBox::warning(nullptr, tr("Broken driver"), message);
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), message);
     }
 }
 
@@ -38,7 +38,7 @@ void Driver::authenticate(std::function<void(bool)> callback)
         callback(true);
     else request("session.verify", [callback](jsoncons::json reply) {
         if (!reply.is_bool()) {
-            QMessageBox::warning(nullptr, tr("Broken driver"), tr("session.verify must return bool reply"));
+            QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("session.verify must return bool reply"));
             return;
         }
         callback(reply.as_bool());
@@ -51,13 +51,13 @@ void Driver::obtainChannels(std::function<void(jsoncons::json)> callback)
         callback(jsoncons::json(jsoncons::json_array_arg));
     else request("channels.list", [callback](jsoncons::json reply) {
         if (!reply.is_array()) {
-            QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.list must return array"));
+            QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("channels.list must return array"));
             return;
         }
         size_t i = 1;
         for (auto& channel : reply.array_range()) {
             if (!channel.is_object()) {
-                QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.list[%1] must be object").arg(i));
+                QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("channels.list[%1] must be object").arg(i));
                 return;
             }
 
@@ -101,13 +101,13 @@ void Driver::getStatuses(std::function<void(jsoncons::json)> callback)
     else if (file.at_path("channels.status.all").is_table()) {
         request("channels.status.all", [callback, result](jsoncons::json reply) {
             if (!reply.is_array()) {
-                QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.status.all must return array"));
+                QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("channels.status.all must return array"));
                 return;
             }
             
             for (auto& channel : reply.array_range()) {
                 if (!channel.is_object()) {
-                    QMessageBox::warning(nullptr, tr("Broken driver"), tr("channels.status.all[n] must be object"));
+                    QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("channels.status.all[n] must be object"));
                     return;
                 }
                 if (!channel["stream"].is_int64() || !channel["online"].is_bool())
@@ -149,7 +149,7 @@ void Driver::getStatus(int stream, std::function<void(std::optional<bool>)> call
             callback(std::nullopt);
         else request("device.status", [callback](jsoncons::json reply) {
             if (!reply.is_bool()) {
-                QMessageBox::warning(nullptr, tr("Broken driver"), tr("device.status must return bool reply"));
+                QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("device.status must return bool reply"));
                 return;
             }
             callback(reply.as_bool());
@@ -182,15 +182,15 @@ void Driver::request(
 ) {
     auto rt = file.at_path(section);
     if (!rt.is_table()) {
-        QMessageBox::warning(nullptr, tr("Broken driver"), tr("Unsupported functionality: %1").arg(section));
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("Unsupported functionality: %1").arg(section));
         return;
     }
     if (!rt["path"].is_string()) {
-        QMessageBox::warning(nullptr, tr("Broken driver"), tr("`path` is required for %1").arg(section));
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("`path` is required for %1").arg(section));
         return;
     }
     if (rt.at_path("on.status") && rt.at_path("on.response")) {
-        QMessageBox::warning(nullptr, tr("Broken driver"), tr("Can't resolve %1 reply with both on.status and on.response specified").arg(section));
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("Can't resolve %1 reply with both on.status and on.response specified").arg(section));
         return;
     }
 
@@ -223,7 +223,7 @@ void Driver::request(
     qInfo() << "= Send request";
     qInfo() << method.toStdString() << url;
     qInfo() << "BODY:" << bodyContent.toStdString();
-    nm.sendCustomRequest(request, method, bodyContent, this, [=](QRestReply& reply){
+    nm.sendCustomRequest(request, method, bodyContent, nullptr, [=](QRestReply& reply){
         QString rawBody = reply.readText();
         qInfo() << "STATUS:" << reply.httpStatus() << (reply.isSuccess()? "success" : "fail");
         qDebug() << "REPLY:" << rawBody;
@@ -253,7 +253,7 @@ void Driver::request(
                     return true;
                 });
             } else {
-                QMessageBox::warning(nullptr, tr("Broken driver"), tr("`on.status` must be table or array (in %1)").arg(section));
+                QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("`on.status` must be table or array (in %1)").arg(section));
             }
         } else if (auto onResponse = rt.at_path("on.response")) {
             qInfo() << "on.response" << (onResponse.is_array_of_tables()? "array" : onResponse.is_string()? "string" : "error");
@@ -262,12 +262,12 @@ void Driver::request(
                     auto cond = branch["if"];
                     auto then = branch["then"];
                     if (!cond.is_string() || !then.is_string()) {
-                        QMessageBox::warning(nullptr, tr("Broken driver"), tr("`on.response` must contain `if` and `then` (in %1)").arg(section));
+                        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("`on.response` must contain `if` and `then` (in %1)").arg(section));
                         return false;
                     }
                     auto condResult = jsoncons::jmespath::search(body, cond.value_or("`false`"));
                     if (!condResult.is_bool()) {
-                        QMessageBox::warning(nullptr, tr("Broken driver"), tr("`if` must evaluate to bool (in %1)").arg(section));
+                        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("`if` must evaluate to bool (in %1)").arg(section));
                         return false;
                     }
                     if (condResult.as_bool()) {
@@ -279,7 +279,7 @@ void Driver::request(
             } else if (onResponse.is_string()) {
                 result = jsoncons::jmespath::search(body, onResponse.value_or(""));
             } else {
-                QMessageBox::warning(nullptr, tr("Broken driver"), tr("`on.response` must be array or string (in %1)").arg(section));
+                QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("`on.response` must be array or string (in %1)").arg(section));
             }
         } else {
             qInfo() << "no on.*";
@@ -361,7 +361,7 @@ jsoncons::json Driver::xmlToJson(const QString& data)
     }
 
     if (xml.hasError())
-        QMessageBox::critical(nullptr, QObject::tr("Driver error"), xml.errorString());
+        QMessageBox::critical(nullptr, QObject::QObject::tr("Driver error"), xml.errorString());
 
     return stack.top();
 }

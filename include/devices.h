@@ -1,11 +1,12 @@
-#ifndef DEVICES_H
-#define DEVICES_H
+#pragma once
 
 #include <QString>
 #include <QList>
 #include <QJsonObject>
+#include <QNetworkAccessManager>
 #include <vector>
 
+class Driver;
 class NVR;
 
 
@@ -32,18 +33,18 @@ class Device : public Streamable
 public:
     explicit Device(
         const QString& name,
-        const QString& driver,
         const QString& ip,
         int port,
         const QString& username = "",
         const QString& password = ""
     )
     : Streamable(name)
-    , driver(driver), ip(ip), port(port), username(username), password(password) {}
+    , ip(ip), port(port), username(username), password(password) {}
 
+    void setDriver(QNetworkAccessManager *nm, const QString& name);
     virtual QJsonObject save() const = 0;
 
-    QString driver;
+    std::unique_ptr<Driver> driver;
     QString ip;
     int port;
     QString username;
@@ -73,14 +74,13 @@ class NVR : public Device
 public:
     explicit NVR(
         const QString& name,
-        const QString& driver,
         const QString& ip,
         int port,
         const QString& username = "",
         const QString& password = ""
-    ) : Device(name, driver, ip, port, username, password) {}
+    ) : Device(name, ip, port, username, password) {}
 
-    static std::unique_ptr<NVR> load(const QJsonObject& json);
+    static std::unique_ptr<NVR> load(QNetworkAccessManager *nm, const QJsonObject& json);
     QJsonObject save() const override;
 
     void addChannel(Channel *channel);
@@ -94,15 +94,12 @@ class Camera : public Device
 public:
     explicit Camera(
         const QString& name,
-        const QString& driver,
         const QString& ip,
         int port,
         const QString& username = "",
         const QString& password = ""
-    ) : Device(name, driver, ip, port, username, password) {}
+    ) : Device(name, ip, port, username, password) {}
 
-    static std::unique_ptr<Camera> load(const QJsonObject& json);
+    static std::unique_ptr<Camera> load(QNetworkAccessManager *nm, const QJsonObject& json);
     QJsonObject save() const override;
 };
-
-#endif // DEVICES_H

@@ -59,8 +59,7 @@ void ChannelDialog::on_buttonBox_accepted()
         channel->substreams = subs;
     }
 
-    auto driver = new Driver(nm, nvr, this);
-    driver->getStatus(channel->stream, [this](std::optional<bool> status) {
+    nvr->driver->getStatus(channel->stream, [this](std::optional<bool> status) {
         if (!status) {
             QMessageBox::warning(this, tr("Connection error"), tr("Selected stream not found in NVR"));
             return;

@@ -1,21 +1,22 @@
+#pragma once
+
 #include <jsoncons/json.hpp>
 #include <toml++/toml.hpp>
 #include <QStringView>
 #include <QRestAccessManager>
-
 #include "devices.h"
 
-class Driver : public QObject
+class Driver
 {
-    Q_OBJECT
-
 public:
-    explicit Driver(QNetworkAccessManager *nm, Device *device, QObject *parent = nullptr);
+    explicit Driver(QNetworkAccessManager *nm, QString name, Device *device);
 
     void authenticate(std::function<void(bool)> callback);
     void obtainChannels(std::function<void(jsoncons::json)> callback);
     void getStatuses(std::function<void(jsoncons::json)> callback);
     void getStatus(int stream, std::function<void(std::optional<bool>)> callback);
+
+    QString name;
 
 protected:
     QRestAccessManager nm;

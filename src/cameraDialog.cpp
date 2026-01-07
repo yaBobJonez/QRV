@@ -12,9 +12,8 @@ CameraDialog::CameraDialog(QNetworkAccessManager *nm, const QString& driversPath
 void CameraDialog::applyChanges()
 {
     if (!device) {
-        device = new NVR(
+        device = new Camera(
             ui->nameEdit->text().trimmed(),
-            ui->driverCombo->currentText(),
             ui->ipEdit->text(),
             ui->portSpin->value(),
             ui->usernameEdit->text(),
@@ -22,8 +21,8 @@ void CameraDialog::applyChanges()
         );
     }
 
-    auto driver = new Driver(nm, device, this);
-    driver->authenticate([=](bool result) {
+    device->setDriver(nm, ui->driverCombo->currentText());
+    device->driver->authenticate([this](bool result) {
         if (!result) {
             QMessageBox::warning(this, tr("Connection error"), tr("Can't connect to device, check your credentials"));
             return;

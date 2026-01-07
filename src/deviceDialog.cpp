@@ -2,6 +2,7 @@
 #include <QMessageBox>
 #include <QHostAddress>
 #include "../include/deviceDialog.h"
+#include "../include/devices.h"
 #include "../forms/ui_deviceDialog.h"
 
 DeviceDialog::DeviceDialog(QNetworkAccessManager *nm, const QString& driversPath, Device *device, QWidget *parent)
@@ -14,7 +15,7 @@ DeviceDialog::DeviceDialog(QNetworkAccessManager *nm, const QString& driversPath
     on_driversRefreshBtn_clicked();
     if (device) {
         ui->nameEdit->setText(device->name);
-        ui->driverCombo->setCurrentText(device->driver);
+        ui->driverCombo->setCurrentText(device->driver.get()->name);
         ui->ipEdit->setText(device->ip);
         ui->portSpin->setValue(device->port);
         ui->usernameEdit->setText(device->username);
@@ -59,7 +60,6 @@ void DeviceDialog::on_buttonBox_accepted()
     
     if (device) {
         device->name = ui->nameEdit->text().trimmed();
-        device->driver = ui->driverCombo->currentText();
         device->ip = ui->ipEdit->text().trimmed();
         device->port = ui->portSpin->value();
         device->username = ui->usernameEdit->text();

@@ -1,3 +1,5 @@
+#pragma once
+
 #include "deviceDialog.h"
 
 class NvrDialog : public DeviceDialog

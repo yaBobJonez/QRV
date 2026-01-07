@@ -17,7 +17,7 @@ qt_add_executable(QRV
     src/nvrDialog.cpp
     src/cameraDialog.cpp
     src/channelDialog.cpp
-    src/deviceModel.cpp
+    src/model.cpp
     include/mainwindow.h
     include/driver.h
     include/devices.h
@@ -25,7 +25,7 @@ qt_add_executable(QRV
     include/nvrDialog.h
     include/cameraDialog.h
     include/channelDialog.h
-    include/deviceModel.h
+    include/model.h
     forms/mainwindow.ui
     forms/deviceDialog.ui
     forms/channelDialog.ui

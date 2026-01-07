@@ -14,7 +14,12 @@ int Streamable::row() const
     return -1;
 }
 
-std::unique_ptr<NVR> NVR::load(const QJsonObject &json)
+void Device::setDriver(QNetworkAccessManager *nm, const QString& name)
+{
+    this->driver = std::make_unique<Driver>(nm, name, this);
+}
+
+std::unique_ptr<NVR> NVR::load(QNetworkAccessManager *nm, const QJsonObject &json)
 {
     QString name = json["name"].toString();
     QString driver = json["driver"].toString();
@@ -23,7 +28,8 @@ std::unique_ptr<NVR> NVR::load(const QJsonObject &json)
     QString username = json["username"].toString();
     QString password = json["password"].toString();
 
-    auto nvr = std::make_unique<NVR>(name, driver, ip, port, username, password);
+    auto nvr = std::make_unique<NVR>(name, ip, port, username, password);
+    nvr->setDriver(nm, driver);
 
     QJsonArray channels = json["channels"].toArray();
     for (const QJsonValue& channelJson : channels) {
@@ -37,6 +43,20 @@ std::unique_ptr<NVR> NVR::load(const QJsonObject &json)
         nvr->addChannel(new Channel(nvr.get(), name, stream, substreams));
     }
 
+    nvr->driver->getStatuses([nvr = nvr.get()](jsoncons::json statuses) {
+        nvr->status = statuses.empty()
+            ? QObject::tr("Offline")
+            : QObject::tr("Online");
+
+        for (const auto& channel : nvr->channels) {
+            auto stream = QString::number(channel.get()->stream).toStdString();
+            if (statuses.contains(stream))
+                channel.get()->status = statuses[stream].as_bool()
+                    ? QObject::tr("Online")
+                    : QObject::tr("Offline");
+        }
+    });
+
     return nvr;
 }
 
@@ -45,7 +65,7 @@ QJsonObject NVR::save() const
     QJsonObject json;
     json["type"] = "NVR";
     json["name"] = name;
-    json["driver"] = driver;
+    json["driver"] = driver.get()->name;
     json["ip"] = ip;
     json["port"] = port;
     json["username"] = username;
@@ -74,7 +94,7 @@ void NVR::addChannel(Channel *channel)
     channels.push_back(std::unique_ptr<Channel>(channel));
 }
 
-std::unique_ptr<Camera> Camera::load(const QJsonObject &json)
+std::unique_ptr<Camera> Camera::load(QNetworkAccessManager *nm, const QJsonObject &json)
 {
     QString name = json["name"].toString();
     QString driver = json["driver"].toString();
@@ -82,7 +102,16 @@ std::unique_ptr<Camera> Camera::load(const QJsonObject &json)
     int port = json["port"].toInt();
     QString username = json["username"].toString();
     QString password = json["password"].toString();
-    return std::make_unique<Camera>(name, driver, ip, port, username, password);
+    
+    auto camera = std::make_unique<Camera>(name, ip, port, username, password);
+    camera->setDriver(nm, driver);
+
+    camera->driver->getStatus(-1, [camera = camera.get()](std::optional<bool> status) {
+        if (status)
+            camera->status = *status ? QObject::tr("Online") : QObject::tr("Offline");
+    });
+
+    return camera;
 }
 
 QJsonObject Camera::save() const
@@ -90,7 +119,7 @@ QJsonObject Camera::save() const
     QJsonObject json;
     json["type"] = "Camera";
     json["name"] = name;
-    json["driver"] = driver;
+    json["driver"] = driver.get()->name;
     json["ip"] = ip;
     json["port"] = port;
     json["username"] = username;

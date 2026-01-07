@@ -9,7 +9,7 @@ class DeviceModel: public QAbstractItemModel
     Q_OBJECT
 
 public:
-    explicit DeviceModel(QObject *parent = nullptr);
+    explicit DeviceModel(QNetworkAccessManager *nm, QObject *parent = nullptr);
     ~DeviceModel() override = default;
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -28,4 +28,5 @@ public:
 
 private:
     std::vector<std::unique_ptr<Device>> devices;
+    QNetworkAccessManager *nm;
 };

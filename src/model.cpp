@@ -2,9 +2,11 @@
 #include <QIcon>
 #include <QJsonArray>
 #include <QStandardPaths>
-#include "../include/deviceModel.h"
+#include "../include/model.h"
+#include "../include/driver.h"
 
-DeviceModel::DeviceModel(QObject *parent) : QAbstractItemModel(parent)
+DeviceModel::DeviceModel(QNetworkAccessManager *nm, QObject *parent)
+: nm(nm), QAbstractItemModel(parent)
 {
     QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     load(dataPath + "/devices.json");
@@ -44,7 +46,7 @@ QVariant DeviceModel::data(const QModelIndex &index, int role) const
             auto device = static_cast<Device*>(index.internalPointer());
             switch (index.column()) {
                 case 0: return device->name;
-                case 1: return device->driver;
+                case 1: return device->driver.get()->name;
                 case 2: return device->status;
             }
         }
@@ -122,9 +124,9 @@ void DeviceModel::load(const QString& filename)
         
         QString type = deviceJson["type"].toString();
         if (type == "NVR")
-            devices.push_back(NVR::load(deviceJson));
+            devices.push_back(NVR::load(nm, deviceJson));
         else if (type == "Camera")
-            devices.push_back(Camera::load(deviceJson));
+            devices.push_back(Camera::load(nm, deviceJson));
     }
 
     beginResetModel();
