@@ -1,0 +1,125 @@
+#include "../include/renderThread.h"
+
+#include <QImage>
+#include <gst/gst.h>
+#include <gst/app/gstappsink.h>
+
+RenderThread::RenderThread(QObject *parent)
+: QThread(parent)
+{
+    gst_init(nullptr, nullptr);
+}
+
+RenderThread::~RenderThread()
+{
+    requestInterruption();
+    wait();
+}
+
+void RenderThread::open(const QString& url, const QMap<QString, QString>& properties)
+{
+    QStringList pairs;
+    for (auto [k, v] : properties.asKeyValueRange())
+        pairs << QString("%1=%2").arg(k, v);
+    
+    QMutexLocker locker(&mutex);
+    this->url = url;
+    this->properties = pairs.join(' ');
+    switchStreamRequested = true;
+}
+
+void RenderThread::pause(bool paused)
+{
+    QMutexLocker locker(&mutex);
+    this->paused = paused;
+    if (!paused)
+        pauseCondition.wakeAll();
+}
+
+bool RenderThread::isPaused()
+{
+    QMutexLocker locker(&mutex);
+    return paused;
+}
+
+void RenderThread::nextFrame()
+{
+    QMutexLocker locker(&mutex);
+    pauseCondition.wakeAll();
+}
+
+void RenderThread::run()
+{
+    while (!isInterruptionRequested()) {
+        QString pipelineStr = QString(
+            "rtspsrc location=\"%1\" onvif-mode=true %2 "
+            "! decodebin ! videoconvert "
+            "! appsink name=output caps=video/x-raw,format=BGRx drop=true"
+        );
+        {
+            QMutexLocker locker(&mutex);
+            pipelineStr = pipelineStr
+                .arg(url)
+                .arg(properties);
+            switchStreamRequested = false;
+        }
+
+        GError *error = nullptr;
+        GstElement *pipeline = gst_parse_launch(pipelineStr.toUtf8().constData(), &error);
+        if (!pipeline) {
+            emit openError(error->message);
+            g_error_free(error);
+            msleep(500);
+            continue;
+        }
+        GstElement *appsink = gst_bin_get_by_name(GST_BIN(pipeline), "output");
+
+        gst_element_set_state(pipeline, GST_STATE_PLAYING);
+        GstClockTime initialPts = G_GINT64_CONSTANT(2208988800) * GST_SECOND;
+
+        while (!isInterruptionRequested() && !switchStreamRequested) {
+            GstSample *sample = gst_app_sink_try_pull_sample(GST_APP_SINK(appsink), GST_SECOND);
+            if (!sample) {
+                emit frameReadError();
+                msleep(10);
+                continue;
+            }
+
+            GstBuffer *buffer = gst_sample_get_buffer(sample);
+            GstCaps *caps = gst_sample_get_caps(sample);
+            GstStructure *structure = gst_caps_get_structure(caps, 0);
+
+            GstSegment *segment = gst_sample_get_segment(sample);
+            GstClockTime pts = GST_BUFFER_PTS(buffer);
+            GstClockTime streamTime = gst_segment_to_stream_time(segment, GST_FORMAT_TIME, pts);
+            auto timestamp = GST_TIME_AS_MSECONDS(streamTime);
+
+            int width, height;
+            GstMapInfo map;
+            gst_structure_get_int(structure, "width", &width);
+            gst_structure_get_int(structure, "height", &height);
+            if (gst_buffer_map(buffer, &map, GST_MAP_READ)) {
+                QImage frame(map.data, width, height, QImage::Format_RGB32);
+                emit newFrame(timestamp, frame);
+                gst_buffer_unmap(buffer, &map);
+            }
+
+            mutex.lock();
+            if (paused) {
+                gst_element_set_state(pipeline, GST_STATE_PAUSED);
+                pauseCondition.wait(&mutex);
+                gst_element_set_state(pipeline, GST_STATE_PLAYING);
+            }
+            mutex.unlock();
+
+            gst_sample_unref(sample);
+        }
+
+        if (appsink)
+            gst_object_unref(appsink);
+        if (pipeline) {
+            gst_element_set_state(pipeline, GST_STATE_NULL);
+            gst_object_unref(pipeline);
+        }
+    }
+}

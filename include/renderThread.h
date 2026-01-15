@@ -1,0 +1,37 @@
+#pragma once
+
+#include <QThread>
+#include <QMutexLocker>
+#include <QWaitCondition>
+#include <QMap>
+
+class RenderThread : public QThread
+{
+    Q_OBJECT
+
+public:
+    explicit RenderThread(QObject *parent = nullptr);
+    ~RenderThread() override;
+
+    void open(const QString& url, const QMap<QString, QString>& properties);
+    void pause(bool pause = true);
+    bool isPaused();
+    void nextFrame();
+
+signals:
+    void newFrame(qint64 pts, QImage frame);
+    void openError(QString message);
+    void frameReadError();
+
+protected:
+    void run() override;
+
+    QString url;
+    QString properties;
+
+private:
+    QMutex mutex;
+    QWaitCondition pauseCondition;
+    bool paused = false;
+    bool switchStreamRequested = false;
+};

@@ -1,8 +1,13 @@
 cmake_minimum_required(VERSION 3.19)
 project(QRV LANGUAGES CXX)
 
+find_package(PkgConfig REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Core Widgets MultimediaWidgets Network LinguistTools)
 find_package(tomlplusplus REQUIRED)
+pkg_check_modules(GStreamer REQUIRED IMPORTED_TARGET
+    gstreamer-1.0
+    gstreamer-app-1.0
+)
 add_subdirectory(third-party)
 
 qt_standard_project_setup()
@@ -18,6 +23,8 @@ qt_add_executable(QRV
     src/cameraDialog.cpp
     src/channelDialog.cpp
     src/model.cpp
+    src/renderThread.cpp
+    src/videoWidget.cpp
     include/mainwindow.h
     include/driver.h
     include/devices.h
@@ -26,6 +33,8 @@ qt_add_executable(QRV
     include/cameraDialog.h
     include/channelDialog.h
     include/model.h
+    include/renderThread.h
+    include/videoWidget.h
     forms/mainwindow.ui
     forms/deviceDialog.ui
     forms/channelDialog.ui
@@ -51,6 +60,7 @@ target_link_libraries(QRV
         Qt::Widgets
         Qt::MultimediaWidgets
         Qt::Network
+        PkgConfig::GStreamer
         tomlplusplus::tomlplusplus
         jsoncons::jsoncons
 )
