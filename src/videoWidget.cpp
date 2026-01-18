@@ -9,19 +9,37 @@ VideoWidget::VideoWidget(QWidget *parent)
     setStyleSheet("background-color: #333; color: snow;");
     setFrameShape(QFrame::Box);
     setAlignment(Qt::AlignCenter);
-    setText(tr("Drop a device here"));
+    setText(tr("Loading…"));
 
-    properties["latency"] = "200";
     properties["protocols"] = "udp+tcp";
+    properties["latency"] = "200";
 
     connect(thread, &RenderThread::newFrame, this, &VideoWidget::onNewFrame);
     connect(thread, &RenderThread::openError, this, &VideoWidget::onOpenError);
     connect(thread, &RenderThread::frameReadError, this, &VideoWidget::onFrameReadError);
 }
 
-void VideoWidget::setStreamable(const QString &url)
+VideoWidget* VideoWidget::load(const QJsonObject &json, QWidget *parent)
 {
-    this->url = url;
+    auto videoWidget = new VideoWidget(parent);
+    videoWidget->setStreamable(json["streamable"].toString());
+    videoWidget->setLatency(json["latency"].toInt());
+    videoWidget->setProtocols(json["protocols"].toString());
+    videoWidget->play(QDateTime::fromString(json["time"].toString(), Qt::ISODate));
+    if (json["paused"].toBool())
+        videoWidget->setPaused(true);
+    return videoWidget;
+}
+
+QJsonObject VideoWidget::save() const
+{
+    QJsonObject json;
+    json["streamable"] = url;
+    json["time"] = currTime.toString(Qt::ISODate);
+    json["paused"] = paused();
+    json["latency"] = latency();
+    json["protocols"] = protocols();
+    return json;
 }
 
 void VideoWidget::play(const QDateTime &dt)
@@ -38,11 +56,6 @@ void VideoWidget::seek(int relPos)
     QString url = this->url.arg(startTime.toString("yyyyMMdd't'HHmmss'z'"));
     thread->open(url, properties);
     thread->nextFrame();
-}
-
-void VideoWidget::togglePause() const
-{
-    thread->pause(!thread->isPaused());
 }
 
 void VideoWidget::onNewFrame(qint64 pts, QImage frame)

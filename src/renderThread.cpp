@@ -12,6 +12,7 @@ RenderThread::RenderThread(QObject *parent)
 
 RenderThread::~RenderThread()
 {
+    pauseCondition.wakeAll();
     requestInterruption();
     wait();
 }

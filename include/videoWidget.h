@@ -2,24 +2,31 @@
 
 #include <QLabel>
 #include <QDateTime>
+#include <QJsonObject>
 #include "renderThread.h"
 
 class VideoWidget : public QLabel
 {
     Q_OBJECT
     Q_PROPERTY(bool live MEMBER isLive)
-    Q_PROPERTY(QString protocols READ getProtocols WRITE setProtocols)
+    Q_PROPERTY(QString protocols READ protocols WRITE setProtocols)
 
 public:
     explicit VideoWidget(QWidget *parent = nullptr);
 
-    QString getProtocols() const { return properties["protocols"]; }
-    void setProtocols(const QString& protocols) { properties["protocols"] = protocols; }
+    static VideoWidget* load(const QJsonObject& json, QWidget *parent = nullptr);
+    QJsonObject save() const;
 
-    void setStreamable(const QString& url);
+    inline QString protocols() const { return properties["protocols"]; }
+    inline void setProtocols(const QString& value) { properties["protocols"] = value; }
+    inline int latency() const { return properties["latency"].toInt(); }
+    inline void setLatency(int value) { properties["latency"] = QString::number(value); }
+
+    void setStreamable(const QString& url) { this->url = url; };
     void play(const QDateTime& dt = QDateTime::currentDateTime());
     void seek(int relPos);
-    void togglePause() const;
+    inline void setPaused(bool paused) { thread->pause(paused); }
+    inline bool paused() const { return thread->isPaused(); }
 
 protected:
     RenderThread *thread;
