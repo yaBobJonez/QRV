@@ -1,5 +1,4 @@
 #include "../include/renderThread.h"
-
 #include <QImage>
 #include <gst/gst.h>
 #include <gst/app/gstappsink.h>
@@ -12,8 +11,8 @@ RenderThread::RenderThread(QObject *parent)
 
 RenderThread::~RenderThread()
 {
-    pauseCondition.wakeAll();
     requestInterruption();
+    pause(false);
     wait();
 }
 

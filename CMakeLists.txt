@@ -26,7 +26,9 @@ qt_add_executable(QRV
     src/renderThread.cpp
     src/videoWidget.cpp
     src/viewGrid.cpp
+    src/gridPager.cpp
     src/viewPropertiesDialog.cpp
+    src/pagePropertiesDialog.cpp
     include/mainwindow.h
     include/driver.h
     include/devices.h
@@ -38,11 +40,14 @@ qt_add_executable(QRV
     include/renderThread.h
     include/videoWidget.h
     include/viewGrid.h
+    include/gridPager.h
     include/viewPropertiesDialog.h
+    include/pagePropertiesDialog.h
     forms/mainwindow.ui
     forms/deviceDialog.ui
     forms/channelDialog.ui
     forms/viewPropertiesDialog.ui
+    forms/pagePropertiesDialog.ui
 )
 
 qt_add_resources(QRV "status-images"

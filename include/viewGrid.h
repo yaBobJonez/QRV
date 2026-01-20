@@ -2,7 +2,7 @@
 
 #include <QTableWidget>
 #include <QDragEnterEvent>
-#include "videoWidget.h"
+#include "../include/videoWidget.h"
 
 class ViewGrid: public QTableWidget
 {
@@ -20,6 +20,8 @@ protected:
     void dropEvent(QDropEvent *event) override;
 
     void keyPressEvent(QKeyEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
 protected slots:
     void showContextMenu(const QPoint &pos);

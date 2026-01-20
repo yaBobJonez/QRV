@@ -23,7 +23,6 @@ ChannelDialog::ChannelDialog(QNetworkAccessManager *nm, NVR *nvr, Channel *chann
         ui->streamsSpin->setValue(channel->stream);
         ui->substreamsEdit->setText(subs.join(", "));
     }
-    connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }
 
 ChannelDialog::~ChannelDialog()

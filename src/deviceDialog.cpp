@@ -21,7 +21,6 @@ DeviceDialog::DeviceDialog(QNetworkAccessManager *nm, const QString& driversPath
         ui->usernameEdit->setText(device->username);
         ui->passwordEdit->setText(device->password);
     }
-    connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }
 
 DeviceDialog::~DeviceDialog()

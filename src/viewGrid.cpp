@@ -1,5 +1,4 @@
 #include "../include/viewGrid.h"
-
 #include <QHeaderView>
 #include <QMimeData>
 #include <QMenu>
@@ -35,10 +34,12 @@ ViewGrid *ViewGrid::load(const QJsonObject &json)
     grid->setRowCount(json["rows"].toInt());
     grid->setColumnCount(json["columns"].toInt());
 
-    for (const QJsonValueRef widget : json["views"].toArray()) {
-        const auto videoWidget = VideoWidget::load(widget.toObject());
-        int r = json["row"].toInt();
-        int c = json["column"].toInt();
+    for (const QJsonValueRef value : json["views"].toArray()) {
+        QJsonObject view = value.toObject();
+
+        const auto videoWidget = VideoWidget::load(view, grid);
+        int r = view["row"].toInt();
+        int c = view["column"].toInt();
         grid->setCellWidget(r, c, videoWidget);
     }
 
@@ -51,7 +52,7 @@ QJsonObject ViewGrid::save() const
     for (int r = 0; r < rowCount(); r++) {
         for (int c = 0; c < columnCount(); c++) {
             if (const auto videoWidget = dynamic_cast<VideoWidget*>(cellWidget(r, c))) {
-                const QJsonObject widget = videoWidget->save();
+                QJsonObject widget = videoWidget->save();
                 widget["row"] = r;
                 widget["column"] = c;
                 widgets.append(widget);
@@ -149,6 +150,30 @@ void ViewGrid::keyPressEvent(QKeyEvent *event)
     else if (event->matches(QKeySequence::Delete))
         removeVideoWidgets();
     else QTableWidget::keyPressEvent(event);
+}
+
+void ViewGrid::showEvent(QShowEvent *event)
+{
+    for (int r = 0; r < rowCount(); r++) {
+        for (int c = 0; c < columnCount(); c++) {
+            auto videoWidget = dynamic_cast<VideoWidget*>(cellWidget(r, c));
+            if (!videoWidget)
+                continue;
+            videoWidget->setPaused(false);
+        }
+    }
+}
+
+void ViewGrid::hideEvent(QHideEvent *event)
+{
+    for (int r = 0; r < rowCount(); r++) {
+        for (int c = 0; c < columnCount(); c++) {
+            auto videoWidget = dynamic_cast<VideoWidget*>(cellWidget(r, c));
+            if (!videoWidget)
+                continue;
+            videoWidget->setPaused(true);
+        }
+    }
 }
 
 void ViewGrid::editVideoProperties(VideoWidget *videoWidget)
