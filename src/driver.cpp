@@ -9,6 +9,7 @@
 #include <QXmlStreamReader>
 #include <QStandardPaths>
 #include <QMessageBox>
+#include "driver.h"
 
 Driver::Driver(QNetworkAccessManager *nm, QString name, Device *device)
 : nm(nm), name(name), device(device)
@@ -175,11 +176,27 @@ void Driver::getStatus(int stream, std::function<void(std::optional<bool>)> call
     else callback(std::nullopt);
 }
 
+QString Driver::getLiveUrl(int stream, int substream)
+{
+    auto rt = file.at_path("view.live");
+    if (!rt.is_table()) {
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("Incomplete implementation: no support for streaming"));
+        return "";
+    }
+    if (!rt["url"].is_string()) {
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("`url` is required for %1").arg("view.live"));
+        return "";
+    }
+    return QString::fromStdString(rt["url"].as_string()->get())
+        .replace("{stream}", QString::number(stream))
+        .replace("{substream}", QString::number(substream));
+}
+
 void Driver::request(
-    const std::string& section,
+    const std::string &section,
     std::function<void(jsoncons::json)> callback,
-    int stream
-) {
+    int stream)
+{
     auto rt = file.at_path(section);
     if (!rt.is_table()) {
         QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("Unsupported functionality: %1").arg(section));

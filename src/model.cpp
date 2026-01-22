@@ -1,3 +1,4 @@
+#include "../include/model.h"
 #include <QFile>
 #include <QIcon>
 #include <QJsonArray>
@@ -99,7 +100,29 @@ QModelIndex DeviceModel::index(int row, int column, const QModelIndex &parent) c
     return createIndex(row, column, nvr->channels[row].get());
 }
 
-void DeviceModel::load(const QString& filename)
+Qt::ItemFlags DeviceModel::flags(const QModelIndex &index) const
+{
+    return QAbstractItemModel::flags(index) | Qt::ItemIsDragEnabled;
+}
+
+QStringList DeviceModel::mimeTypes() const
+{
+    return {"application/vnd.qrv.device-uuid"};
+}
+
+QMimeData *DeviceModel::mimeData(const QModelIndexList &indexes) const
+{
+    auto mimeData = new QMimeData();
+    if (indexes.size() != 1 || !indexes[0].isValid())
+        return mimeData;
+    
+    auto streamable = static_cast<Streamable*>(indexes[0].internalPointer());
+    if (dynamic_cast<NVR*>(streamable) == nullptr)
+        mimeData->setData("application/vnd.qrv.device-uuid", streamable->id.toByteArray());
+    return mimeData;
+}
+
+void DeviceModel::load(const QString &filename)
 {
     QFile file(filename);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -123,10 +146,17 @@ void DeviceModel::load(const QString& filename)
         QJsonObject deviceJson = value.toObject();
         
         QString type = deviceJson["type"].toString();
-        if (type == "NVR")
-            devices.push_back(NVR::load(nm, deviceJson));
-        else if (type == "Camera")
-            devices.push_back(Camera::load(nm, deviceJson));
+        if (type == "NVR") {
+            auto nvr = NVR::load(nm, deviceJson);
+            for (const auto& channel : nvr->channels)
+                byId[channel->id] = channel.get();
+            devices.push_back(std::move(nvr));
+        }
+        else if (type == "Camera") {
+            auto camera = Camera::load(nm, deviceJson);
+            byId[camera->id] = camera.get();
+            devices.push_back(std::move(camera));
+        }
     }
 
     beginResetModel();
@@ -156,6 +186,7 @@ void DeviceModel::addDevice(Device *device)
 {
     beginInsertRows(QModelIndex(), devices.size(), devices.size());
     devices.push_back(std::unique_ptr<Device>(device));
+    byId[device->id] = device;
     endInsertRows();
 }
 
@@ -177,12 +208,14 @@ void DeviceModel::addChannel(Channel *channel)
 
     beginInsertRows(parentIndex, row, row);
     nvr->addChannel(channel);
+    byId[channel->id] = channel;
     endInsertRows();
 }
 
 void DeviceModel::removeStreamable(const QModelIndex &index)
 {
     int row = index.row();
+    auto streamable = static_cast<Streamable*>(index.internalPointer());
     
     beginRemoveRows(index.parent(), row, row);
     if (index.parent().isValid()) {
@@ -190,5 +223,6 @@ void DeviceModel::removeStreamable(const QModelIndex &index)
         nvr->channels.erase(nvr->channels.begin() + row);
     } else
         devices.erase(devices.begin() + row);
+    byId.remove(streamable->id);
     endRemoveRows();
 }

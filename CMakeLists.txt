@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.19)
 project(QRV LANGUAGES CXX)
 
 find_package(PkgConfig REQUIRED)
-find_package(Qt6 REQUIRED COMPONENTS Core Widgets MultimediaWidgets Network LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network LinguistTools)
 find_package(tomlplusplus REQUIRED)
 pkg_check_modules(GStreamer REQUIRED IMPORTED_TARGET
     gstreamer-1.0
@@ -64,11 +64,12 @@ qt_add_translations(
     TS_FILES QRV_en_US.ts
 )
 
+target_include_directories(QRV PRIVATE ${CMAKE_SOURCE_DIR}/include)
+
 target_link_libraries(QRV
     PRIVATE
         Qt::Core
         Qt::Widgets
-        Qt::MultimediaWidgets
         Qt::Network
         PkgConfig::GStreamer
         tomlplusplus::tomlplusplus

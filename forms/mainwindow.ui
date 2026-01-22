@@ -38,28 +38,7 @@
             </sizepolicy>
            </property>
           </widget>
-          <widget class="QFrame" name="gridFrame">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-             <horstretch>1</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <layout class="QGridLayout" name="gridLayout_2">
-            <item row="0" column="0">
-             <widget class="QVideoWidget" name="video1_1" native="true"/>
-            </item>
-            <item row="0" column="1">
-             <widget class="QVideoWidget" name="video1_2" native="true"/>
-            </item>
-            <item row="1" column="0">
-             <widget class="QVideoWidget" name="video2_1" native="true"/>
-            </item>
-            <item row="1" column="1">
-             <widget class="QVideoWidget" name="video2_2" native="true"/>
-            </item>
-           </layout>
-          </widget>
+          <widget class="GridPager" name="live_viewPager"/>
          </widget>
         </item>
        </layout>
@@ -156,9 +135,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>QVideoWidget</class>
-   <extends>QWidget</extends>
-   <header location="global">&lt;QVideoWidget&gt;</header>
+   <class>GridPager</class>
+   <extends>QTabWidget</extends>
+   <header>gridPager.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>

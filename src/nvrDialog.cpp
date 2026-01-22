@@ -51,12 +51,13 @@ void NvrDialog::applyChanges()
             nvr->channels.clear();
             
             for (const auto& channel : channels.array_range()) {
-                QString name = QString::fromStdString(channel["name"].as<std::string>());
+                QUuid id = QUuid(channel["id"].as_string());
+                QString name = QString::fromStdString(channel["name"].as_string());
                 int stream = channel["stream"].as<int>();
                 QList<int> substreams;
                 for (const int s : channel["substreams"].as<std::vector<int>>())
                     substreams.append(s);
-                nvr->addChannel(new Channel(nvr, name, stream, substreams));
+                nvr->addChannel(new Channel(nvr, id, name, stream, substreams));
             }
 
             device->driver->getStatuses([this, nvr](jsoncons::json statuses) {

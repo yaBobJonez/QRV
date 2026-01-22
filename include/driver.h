@@ -16,6 +16,8 @@ public:
     void getStatuses(std::function<void(jsoncons::json)> callback);
     void getStatus(int stream, std::function<void(std::optional<bool>)> callback);
 
+    QString getLiveUrl(int stream, int substream);
+
     QString name;
 
 protected:

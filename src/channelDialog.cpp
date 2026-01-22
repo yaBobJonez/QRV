@@ -48,6 +48,7 @@ void ChannelDialog::on_buttonBox_accepted()
     if (!channel) {
         channel = new Channel(
             nvr,
+            QUuid::createUuid(),
             ui->nameEdit->text().trimmed(),
             ui->streamsSpin->value(),
             subs

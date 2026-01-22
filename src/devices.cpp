@@ -33,6 +33,7 @@ std::unique_ptr<NVR> NVR::load(QNetworkAccessManager *nm, const QJsonObject &jso
 
     QJsonArray channels = json["channels"].toArray();
     for (const QJsonValue& channelJson : channels) {
+        QUuid id = QUuid(channelJson["id"].toStringView());
         QString name = channelJson["name"].toString();
         int stream = channelJson["stream"].toInt();
 
@@ -40,7 +41,7 @@ std::unique_ptr<NVR> NVR::load(QNetworkAccessManager *nm, const QJsonObject &jso
         for (const QJsonValue& sub : channelJson["substreams"].toArray())
             substreams.append(sub.toInt());
 
-        nvr->addChannel(new Channel(nvr.get(), name, stream, substreams));
+        nvr->addChannel(new Channel(nvr.get(), id, name, stream, substreams));
     }
 
     nvr->driver->getStatuses([nvr = nvr.get()](jsoncons::json statuses) {
@@ -74,6 +75,7 @@ QJsonObject NVR::save() const
     QJsonArray channelsArray;
     for (const auto& channel : channels) {
         QJsonObject channelJson;
+        channelJson["id"] = channel->id.toString();
         channelJson["name"] = channel->name;
         channelJson["stream"] = channel->stream;
 
@@ -96,6 +98,7 @@ void NVR::addChannel(Channel *channel)
 
 std::unique_ptr<Camera> Camera::load(QNetworkAccessManager *nm, const QJsonObject &json)
 {
+    QUuid id = QUuid(json["id"].toStringView());
     QString name = json["name"].toString();
     QString driver = json["driver"].toString();
     QString ip = json["ip"].toString();
@@ -103,7 +106,7 @@ std::unique_ptr<Camera> Camera::load(QNetworkAccessManager *nm, const QJsonObjec
     QString username = json["username"].toString();
     QString password = json["password"].toString();
     
-    auto camera = std::make_unique<Camera>(name, ip, port, username, password);
+    auto camera = std::make_unique<Camera>(id, name, ip, port, username, password);
     camera->setDriver(nm, driver);
 
     camera->driver->getStatus(-1, [camera = camera.get()](std::optional<bool> status) {
@@ -118,6 +121,7 @@ QJsonObject Camera::save() const
 {
     QJsonObject json;
     json["type"] = "Camera";
+    json["id"] = id.toString();
     json["name"] = name;
     json["driver"] = driver.get()->name;
     json["ip"] = ip;
