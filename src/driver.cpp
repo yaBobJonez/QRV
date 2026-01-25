@@ -187,9 +187,18 @@ QString Driver::getLiveUrl(int stream, int substream)
         QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("`url` is required for %1").arg("view.live"));
         return "";
     }
-    return QString::fromStdString(rt["url"].as_string()->get())
+
+    auto path = QString::fromStdString(rt["url"].as_string()->get())
         .replace("{stream}", QString::number(stream))
         .replace("{substream}", QString::number(substream));
+    
+    QUrl url("rtsp://" + device->ip);
+    url.setPath(path);
+    if (!device->username.isEmpty())
+        url.setUserName(device->username);
+    if (!device->password.isEmpty())
+        url.setPassword(device->password);
+    return url.toString();
 }
 
 void Driver::request(

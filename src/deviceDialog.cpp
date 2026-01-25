@@ -3,6 +3,7 @@
 #include <QHostAddress>
 #include "../include/deviceDialog.h"
 #include "../include/devices.h"
+#include "../include/driver.h"
 #include "../forms/ui_deviceDialog.h"
 
 DeviceDialog::DeviceDialog(QNetworkAccessManager *nm, const QString& driversPath, Device *device, QWidget *parent)

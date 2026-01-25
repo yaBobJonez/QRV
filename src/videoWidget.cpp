@@ -1,9 +1,10 @@
 #include "../include/videoWidget.h"
 #include <QTimeZone>
+#include "videoWidget.h"
 
-VideoWidget::VideoWidget(QWidget *parent)
+VideoWidget::VideoWidget(DeviceModel *model, QWidget *parent)
 : QLabel(parent)
-, thread(new RenderThread(this))
+, thread(new RenderThread(this)), model(model)
 {
     setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     setStyleSheet("background-color: #333; color: snow;");
@@ -19,27 +20,45 @@ VideoWidget::VideoWidget(QWidget *parent)
     connect(thread, &RenderThread::frameReadError, this, &VideoWidget::onFrameReadError);
 }
 
-VideoWidget* VideoWidget::load(const QJsonObject &json, QWidget *parent)
+void VideoWidget::load(const QJsonObject &json)
 {
-    auto videoWidget = new VideoWidget(parent);
-    videoWidget->setStreamable(json["streamable"].toString());
-    videoWidget->setLatency(json["latency"].toInt());
-    videoWidget->setProtocols(json["protocols"].toString());
-    videoWidget->play(QDateTime::fromString(json["time"].toString(), Qt::ISODate));
+    setStreamable(QUuid(json["streamable"].toString()));
+    setLatency(json["latency"].toInt());
+    setProtocols(json["protocols"].toString());
+    play(QDateTime::fromString(json["time"].toString(), Qt::ISODate));
     if (json["paused"].toBool())
-        videoWidget->setPaused(true);
-    return videoWidget;
+        setPaused(true);
 }
 
 QJsonObject VideoWidget::save() const
 {
     QJsonObject json;
-    json["streamable"] = url;
+    json["streamable"] = streamable.toString();
     json["time"] = currTime.toString(Qt::ISODate);
     json["paused"] = paused();
     json["latency"] = latency();
     json["protocols"] = protocols();
     return json;
+}
+
+// TODO other streams, playback
+QString VideoWidget::rtspUrl(QUuid id)
+{
+    if (!model->byId.contains(id))
+        return "";
+    Streamable *streamable = model->byId[id];
+    if (auto channel = dynamic_cast<Channel*>(streamable))
+        return channel->parent->driver->getLiveUrl(channel->stream, channel->substreams[0]);
+    else if (auto camera = dynamic_cast<Camera*>(streamable))
+        return camera->driver->getLiveUrl(1, 1);
+    else
+        return "";
+}
+
+void VideoWidget::setStreamable(QUuid id)
+{
+    this->streamable = id;
+    this->url = rtspUrl(id);
 }
 
 void VideoWidget::play(const QDateTime &dt)

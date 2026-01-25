@@ -4,6 +4,7 @@
 #include <QDateTime>
 #include <QJsonObject>
 #include "renderThread.h"
+#include "model.h"
 
 class VideoWidget : public QLabel
 {
@@ -12,17 +13,20 @@ class VideoWidget : public QLabel
     Q_PROPERTY(QString protocols READ protocols WRITE setProtocols)
 
 public:
-    explicit VideoWidget(QWidget *parent = nullptr);
+    explicit VideoWidget(DeviceModel *model, QWidget *parent = nullptr);
 
-    static VideoWidget* load(const QJsonObject& json, QWidget *parent = nullptr);
+    void load(const QJsonObject& json);
     QJsonObject save() const;
+
+    DeviceModel *model;
+    QString rtspUrl(QUuid id);
 
     inline QString protocols() const { return properties["protocols"]; }
     inline void setProtocols(const QString& value) { properties["protocols"] = value; }
     inline int latency() const { return properties["latency"].toInt(); }
     inline void setLatency(int value) { properties["latency"] = QString::number(value); }
 
-    void setStreamable(const QString& url) { this->url = url; };
+    void setStreamable(QUuid id);
     void play(const QDateTime& dt = QDateTime::currentDateTime());
     void seek(int relPos);
     inline void setPaused(bool paused) { thread->pause(paused); }
@@ -32,8 +36,9 @@ protected:
     RenderThread *thread;
     QPixmap lastFrame;
     QDateTime currTime;
-
     QString url;
+
+    QUuid streamable;
     QDateTime startTime;
     QMap<QString, QString> properties;
 

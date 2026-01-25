@@ -24,19 +24,70 @@
        <attribute name="title">
         <string>Live View</string>
        </attribute>
-       <layout class="QVBoxLayout" name="verticalLayout_2">
+       <layout class="QVBoxLayout" name="verticalLayout_8">
         <item>
          <widget class="QSplitter" name="splitter">
           <property name="orientation">
            <enum>Qt::Orientation::Horizontal</enum>
           </property>
-          <widget class="QTreeView" name="live_devicesTree">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
+          <widget class="QWidget" name="verticalLayoutWidget">
+           <layout class="QVBoxLayout" name="verticalLayout_2">
+            <item>
+             <widget class="QTreeView" name="live_devicesTree">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="dragEnabled">
+               <bool>true</bool>
+              </property>
+              <property name="dragDropMode">
+               <enum>QAbstractItemView::DragDropMode::DragOnly</enum>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="horizontalLayout_3">
+              <item>
+               <widget class="QPushButton" name="addPageBtn">
+                <property name="icon">
+                 <iconset theme="document-new"/>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="editPageBtn">
+                <property name="icon">
+                 <iconset theme="document-properties"/>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="detachPageBtn">
+                <property name="icon">
+                 <iconset theme="window-new"/>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="removePageBtn">
+                <property name="icon">
+                 <iconset theme="edit-delete"/>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="savePagesBtn">
+                <property name="icon">
+                 <iconset theme="document-save"/>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+           </layout>
           </widget>
           <widget class="GridPager" name="live_viewPager"/>
          </widget>

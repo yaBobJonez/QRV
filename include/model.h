@@ -5,6 +5,7 @@
 #include <QHash>
 #include <vector>
 #include "devices.h"
+#include "driver.h"
 
 class DeviceModel: public QAbstractItemModel
 {

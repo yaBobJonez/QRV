@@ -38,9 +38,10 @@ void GridPager::load(const QString &filename)
     for (const QJsonValueRef value : json) {
         QJsonObject page = value.toObject();
         
-        auto widget = ViewGrid::load(page);
         QString name = page["name"].toString();
-        addPage(widget, name);
+        const auto grid = new ViewGrid(model);
+        grid->load(page);
+        addPage(grid, name);
 
         if (name.toInt() != 0)
             ++nextAvailableIndex;
@@ -70,7 +71,7 @@ void GridPager::save(const QString &filename) const
 void GridPager::addPage(QWidget *grid, QString name)
 {
     if (grid == nullptr)
-        grid = new ViewGrid();
+        grid = new ViewGrid(model);
     if (name.isEmpty())
         name = QString::number(nextAvailableIndex++);
     addTab(grid, name);

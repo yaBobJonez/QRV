@@ -113,12 +113,12 @@ QStringList DeviceModel::mimeTypes() const
 QMimeData *DeviceModel::mimeData(const QModelIndexList &indexes) const
 {
     auto mimeData = new QMimeData();
-    if (indexes.size() != 1 || !indexes[0].isValid())
+    if (indexes.size() != columnCount() || !indexes[0].isValid())
         return mimeData;
     
     auto streamable = static_cast<Streamable*>(indexes[0].internalPointer());
     if (dynamic_cast<NVR*>(streamable) == nullptr)
-        mimeData->setData("application/vnd.qrv.device-uuid", streamable->id.toByteArray());
+        mimeData->setData("application/vnd.qrv.device-uuid", streamable->id.toRfc4122());
     return mimeData;
 }
 

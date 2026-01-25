@@ -8,9 +8,11 @@
 #include <QApplication>
 #include <QClipboard>
 #include "../include/viewPropertiesDialog.h"
+#include "../include/driver.h"
 
-ViewGrid::ViewGrid(QWidget *parent)
+ViewGrid::ViewGrid(DeviceModel *model, QWidget *parent)
 : QTableWidget(2, 2, parent)
+, model(model)
 {
     horizontalHeader()->setVisible(false);
     horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
@@ -28,22 +30,20 @@ ViewGrid::ViewGrid(QWidget *parent)
     connect(this, &QTableWidget::customContextMenuRequested, this, &ViewGrid::showContextMenu);
 }
 
-ViewGrid *ViewGrid::load(const QJsonObject &json)
+void ViewGrid::load(const QJsonObject &json)
 {
-    auto grid = new ViewGrid();
-    grid->setRowCount(json["rows"].toInt());
-    grid->setColumnCount(json["columns"].toInt());
+    setRowCount(json["rows"].toInt());
+    setColumnCount(json["columns"].toInt());
 
     for (const QJsonValueRef value : json["views"].toArray()) {
         QJsonObject view = value.toObject();
 
-        const auto videoWidget = VideoWidget::load(view, grid);
+        const auto videoWidget = new VideoWidget(model, this);
+        videoWidget->load(view);
         int r = view["row"].toInt();
         int c = view["column"].toInt();
-        grid->setCellWidget(r, c, videoWidget);
+        setCellWidget(r, c, videoWidget);
     }
-
-    return grid;
 }
 
 QJsonObject ViewGrid::save() const
@@ -96,16 +96,14 @@ void ViewGrid::showContextMenu(const QPoint &pos)
 
 void ViewGrid::dragEnterEvent(QDragEnterEvent *event)
 {
-    if (event->mimeData()->hasFormat("application/x-qabstractitemmodeldatalist")
-        || event->mimeData()->hasText())
+    if (event->mimeData()->hasFormat("application/vnd.qrv.device-uuid"))
         event->acceptProposedAction();
     else event->ignore();
 }
 
 void ViewGrid::dragMoveEvent(QDragMoveEvent *event)
 {
-    if (event->mimeData()->hasFormat("application/x-qabstractitemmodeldatalist")
-        || event->mimeData()->hasText())
+    if (event->mimeData()->hasFormat("application/vnd.qrv.device-uuid"))
         event->acceptProposedAction();
     else event->ignore();
 }
@@ -118,23 +116,14 @@ void ViewGrid::dropEvent(QDropEvent *event)
     int row = index.row();
     int column = index.column();
 
-    QString text;
-    if (event->mimeData()->hasText())
-        text = event->mimeData()->text();
-    else if (event->mimeData()->hasFormat("application/x-qabstractitemmodeldatalist")) {
-        QByteArray encoded = event->mimeData()->data("application/x-qabstractitemmodeldatalist");
-        QDataStream stream(&encoded, QIODevice::ReadOnly);
-        int row, col;
-        QMap<int, QVariant> roleDataMap;
-        stream >> row >> col >> roleDataMap;
-        text = roleDataMap.value(Qt::DisplayRole).toString();
-    }
+    QByteArray encoded = event->mimeData()->data("application/vnd.qrv.device-uuid");
+    auto id = QUuid::fromRfc4122(encoded);
 
     if (cellWidget(row, column) == nullptr)
-        setCellWidget(row, column, new VideoWidget(this));
+        setCellWidget(row, column, new VideoWidget(model, this));
     auto videoWidget = static_cast<VideoWidget*>(cellWidget(row, column));
-    videoWidget->setStreamable(text);
-    videoWidget->play(QDateTime::fromString("2026-01-07T08:00:00Z", Qt::ISODate));
+    videoWidget->setStreamable(id);
+    videoWidget->play();
 
     event->acceptProposedAction();
 }
@@ -242,7 +231,7 @@ void ViewGrid::copySelectedVideo()
     if (auto videoWidget = dynamic_cast<VideoWidget*>(widget)) {
         QJsonDocument doc(videoWidget->save());
         QMimeData *mime = new QMimeData;
-        mime->setData("application/x-videowidget", doc.toJson());
+        mime->setData("application/vnd.qrv.device", doc.toJson());
         QApplication::clipboard()->setMimeData(mime);
     }
 }
@@ -257,14 +246,15 @@ void ViewGrid::cutSelectedVideo()
 void ViewGrid::pasteVideo()
 {
     const QMimeData *mime = QApplication::clipboard()->mimeData();
-    if (!mime->hasFormat("application/x-videowidget"))
+    if (!mime->hasFormat("application/vnd.qrv.device"))
         return;
-    QJsonDocument doc = QJsonDocument::fromJson(mime->data("application/x-videowidget"));
+    QJsonDocument doc = QJsonDocument::fromJson(mime->data("application/vnd.qrv.device"));
 
     for (const auto& index : selectedIndexes()) {
         const int r = index.row();
         const int c = index.column();
-        auto videoWidget = VideoWidget::load(doc.object(), this);
+        const auto videoWidget = new VideoWidget(model, this);
+        videoWidget->load(doc.object());
         setCellWidget(r, c, videoWidget);
     }
 }

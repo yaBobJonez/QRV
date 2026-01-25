@@ -3,6 +3,7 @@
 #include <QDialog>
 #include <QNetworkAccessManager>
 #include "devices.h"
+#include "driver.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {

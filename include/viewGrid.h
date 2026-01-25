@@ -3,15 +3,16 @@
 #include <QTableWidget>
 #include <QDragEnterEvent>
 #include "../include/videoWidget.h"
+#include "../include/model.h"
 
 class ViewGrid: public QTableWidget
 {
     Q_OBJECT
 
 public:
-    explicit ViewGrid(QWidget *parent = nullptr);
+    explicit ViewGrid(DeviceModel *model, QWidget *parent = nullptr);
 
-    static ViewGrid* load(const QJsonObject& json);
+    void load(const QJsonObject& json);
     QJsonObject save() const;
     
 protected:
@@ -22,6 +23,8 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
+
+    DeviceModel *model;
 
 protected slots:
     void showContextMenu(const QPoint &pos);

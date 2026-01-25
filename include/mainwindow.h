@@ -27,9 +27,16 @@ public slots:
     void on_deleteDeviceBtn_clicked();
     void on_saveDevicesBtn_clicked();
 
+    void on_addPageBtn_clicked();
+    void on_editPageBtn_clicked();
+    void on_detachPageBtn_clicked();
+    void on_removePageBtn_clicked();
+    void on_savePagesBtn_clicked();
+
 private:
     Ui::MainWindow *ui;
     QNetworkAccessManager *nm;
     DeviceModel *model;
-    QString driversDir;
+    QString dataDir;
+    QString configDir;
 };

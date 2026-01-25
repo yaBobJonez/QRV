@@ -28,12 +28,16 @@ MainWindow::MainWindow(QWidget *parent)
     addMenu->addAction(addCameraAction);
     ui->addMenuBtn->setMenu(addMenu);
 
-    driversDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/drivers";
+    dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    configDir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     model = new DeviceModel(nm, this);
 
     ui->devicesTree->setModel(model);
     ui->live_devicesTree->setModel(model);
+    ui->live_viewPager->model = model;
+    ui->live_viewPager->load(configDir + "/layout.json");
 
+    ui->live_devicesTree->expandAll();
     connect(model, &QAbstractItemModel::rowsInserted, ui->devicesTree, [&](const QModelIndex &parent, int first, int last){
         ui->devicesTree->expandRecursively(parent); 
     });
@@ -47,7 +51,7 @@ MainWindow::~MainWindow()
 
 void MainWindow::on_addNvr()
 {
-    NvrDialog dialog(nm, driversDir);
+    NvrDialog dialog(nm, dataDir + "/drivers");
     if (dialog.exec() == QDialog::Accepted)
         model->addDevice(dialog.device);
 }
@@ -68,7 +72,7 @@ void MainWindow::on_addChannel()
 
 void MainWindow::on_addCamera()
 {
-    CameraDialog dialog(nm, driversDir);
+    CameraDialog dialog(nm, dataDir + "/drivers");
     if (dialog.exec() == QDialog::Accepted)
         model->addDevice(dialog.device);
 }
@@ -81,10 +85,10 @@ void MainWindow::on_editDeviceBtn_clicked()
     auto selectedItem = static_cast<Streamable*>(index.internalPointer());
     
     if (auto nvr = dynamic_cast<NVR*>(selectedItem)) {
-        NvrDialog dialog(nm, driversDir, nvr);
+        NvrDialog dialog(nm, dataDir + "/drivers", nvr);
         dialog.exec();
     } else if (auto camera = dynamic_cast<Camera*>(selectedItem)) {
-        CameraDialog dialog(nm, driversDir, camera);
+        CameraDialog dialog(nm, dataDir + "/drivers", camera);
         dialog.exec();
     } else if (auto channel = dynamic_cast<Channel*>(selectedItem)) {
         ChannelDialog dialog(nm, channel->parent, channel);
@@ -110,3 +114,9 @@ void MainWindow::on_saveDevicesBtn_clicked()
     QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     model->save(dataPath + "/devices.json");
 }
+
+void MainWindow::on_addPageBtn_clicked() { ui->live_viewPager->addPage(); }
+void MainWindow::on_editPageBtn_clicked() { ui->live_viewPager->editPageProperties(); }
+void MainWindow::on_detachPageBtn_clicked() { ui->live_viewPager->detachPage(); }
+void MainWindow::on_removePageBtn_clicked() { ui->live_viewPager->removePage(); }
+void MainWindow::on_savePagesBtn_clicked() { ui->live_viewPager->save(configDir + "/layout.json"); }

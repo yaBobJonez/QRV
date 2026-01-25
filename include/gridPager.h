@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QTabWidget>
+#include "model.h"
 
 class GridPager: public QTabWidget
 {
@@ -11,6 +12,8 @@ public:
 
     void load(const QString& filename);
     void save(const QString &filename) const;
+
+    DeviceModel *model;
 
 public slots:
     void addPage(QWidget *grid = nullptr, QString name = "");
