@@ -201,6 +201,41 @@ QString Driver::getLiveUrl(int stream, int substream)
     return url.toString();
 }
 
+QString Driver::getPlaybackUrl(int stream, int substream)
+{
+    auto rt = file.at_path("view.playback");
+    if (!rt.is_table()) {
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("Incomplete implementation: no support for playback"));
+        return "";
+    }
+    if (!rt["url"].is_string()) {
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("`url` is required for %1").arg("view.playback"));
+        return "";
+    }
+
+    auto path = QString::fromStdString(rt["url"].as_string()->get())
+        .replace("{stream}", QString::number(stream))
+        .replace("{substream}", QString::number(substream));
+    
+    QUrl url("rtsp://" + device->ip);
+    url.setPath(path);
+    if (!device->username.isEmpty())
+        url.setUserName(device->username);
+    if (!device->password.isEmpty())
+        url.setPassword(device->password);
+    return url.toString();
+}
+
+QString Driver::getTimestampFormat()
+{
+    auto rt = file.at_path("view.playback");
+    if (!rt.is_table()) {
+        QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("Incomplete implementation: no support for playback"));
+        return "";
+    }
+    return QString::fromStdString(rt.at_path("timestamp.format").value_or("yyyyMMdd'T'HHmmss'Z'"));
+}
+
 void Driver::request(
     const std::string &section,
     std::function<void(jsoncons::json)> callback,

@@ -41,40 +41,83 @@ QJsonObject VideoWidget::save() const
     return json;
 }
 
-// TODO other streams, playback
-QString VideoWidget::rtspUrl(QUuid id)
+QStringList VideoWidget::rtspUrls(QUuid id)
+{
+    if (!model->byId.contains(id))
+        return {};
+    Streamable *streamable = model->byId[id];
+    QStringList urls;
+    if (auto channel = dynamic_cast<Channel*>(streamable)) {
+        for (int sub : channel->substreams)
+            urls << (
+                isLive
+                ? channel->parent->driver->getLiveUrl(channel->stream, sub)
+                : channel->parent->driver->getPlaybackUrl(channel->stream, sub)
+            );
+    } else if (auto camera = dynamic_cast<Camera*>(streamable))
+        if (isLive)
+            urls << camera->driver->getLiveUrl(1, 1);
+        else
+            urls << camera->driver->getPlaybackUrl(1, 1);
+    return urls;
+}
+
+QString VideoWidget::timeFormat(QUuid id)
 {
     if (!model->byId.contains(id))
         return "";
     Streamable *streamable = model->byId[id];
     if (auto channel = dynamic_cast<Channel*>(streamable))
-        return channel->parent->driver->getLiveUrl(channel->stream, channel->substreams[0]);
+        return channel->parent->driver->getTimestampFormat();
     else if (auto camera = dynamic_cast<Camera*>(streamable))
-        return camera->driver->getLiveUrl(1, 1);
-    else
-        return "";
+        return camera->driver->getTimestampFormat();
+    return "";
 }
 
 void VideoWidget::setStreamable(QUuid id)
 {
     this->streamable = id;
-    this->url = rtspUrl(id);
+    this->urls = rtspUrls(id);
+    this->timestampFormat = timeFormat(id);
+
+    if (this->urls.size() > 1) {
+        if (this->substreams == tr("Primary"))
+            this->urls = { this->urls[0] };
+        else if (this->substreams == tr("Secondary"))
+            this->urls = { this->urls[1] };
+        else if (this->substreams == tr("Last"))
+            this->urls = { this->urls.last() };
+    }
 }
 
 void VideoWidget::play(const QDateTime &dt)
 {
     startTime = dt;
-    QString url = this->url.arg(startTime.toString("yyyyMMdd't'HHmmss'z'"));
-    thread->open(url, properties);
+    QStringList urls;
+    if (isLive)
+        urls = this->urls;
+    else for (const auto& url : this->urls)
+        urls << url.arg(startTime.toString(this->timestampFormat));
+    thread->open(urls, properties);
     thread->start();
 }
 
 void VideoWidget::seek(int relPos)
 {
     startTime = currTime.addSecs(relPos);
-    QString url = this->url.arg(startTime.toString("yyyyMMdd't'HHmmss'z'"));
-    thread->open(url, properties);
+    QStringList urls;
+    if (isLive)
+        urls = this->urls;
+    else for (const auto& url : this->urls)
+        urls << url.arg(startTime.toString(this->timestampFormat));
+    thread->open(urls, properties);
     thread->nextFrame();
+}
+
+void VideoWidget::restart()
+{
+    this->setStreamable(this->streamable);
+    this->seek(0);
 }
 
 void VideoWidget::onNewFrame(qint64 pts, QImage frame)

@@ -8,6 +8,7 @@ ViewPropertiesDialog::ViewPropertiesDialog(VideoWidget *videoWidget, QWidget *pa
 {
     ui->setupUi(this);
 
+    ui->substreamCombo->setCurrentText(videoWidget->substreams);
     ui->transportProtocolCombo->setCurrentIndex(protocols.indexOf(videoWidget->protocols()));
     ui->latencySpin->setValue(videoWidget->latency());
 }
@@ -19,6 +20,7 @@ ViewPropertiesDialog::~ViewPropertiesDialog()
 
 void ViewPropertiesDialog::on_buttonBox_accepted()
 {
+    videoWidget->substreams = ui->substreamCombo->currentText();
     videoWidget->setProtocols(protocols[ui->transportProtocolCombo->currentIndex()]);
     videoWidget->setLatency(ui->latencySpin->value());
     accept();

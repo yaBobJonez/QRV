@@ -17,6 +17,8 @@ public:
     void getStatus(int stream, std::function<void(std::optional<bool>)> callback);
 
     QString getLiveUrl(int stream, int substream);
+    QString getPlaybackUrl(int stream, int substream);
+    QString getTimestampFormat();
 
     QString name;
 

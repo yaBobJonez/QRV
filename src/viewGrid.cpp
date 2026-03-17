@@ -80,6 +80,7 @@ void ViewGrid::showContextMenu(const QPoint &pos)
             videoWidget->paused() ? tr("Unpause") : tr("Pause"),
             [videoWidget]() { videoWidget->setPaused(!videoWidget->paused()); }
         );
+        menu.addAction(tr("Restart"), [this, videoWidget]() { videoWidget->restart(); });
         menu.addSeparator();
         menu.addAction(tr("Properties"), [this, videoWidget]() { editVideoProperties(videoWidget); });
         menu.addAction(tr("Remove"), this, &ViewGrid::removeVideoWidgets);
@@ -169,7 +170,7 @@ void ViewGrid::editVideoProperties(VideoWidget *videoWidget)
 {
     ViewPropertiesDialog dlg(videoWidget, this);
     if (dlg.exec() == QDialog::Accepted)
-        videoWidget->seek(0);
+        videoWidget->restart();
 }
 
 void ViewGrid::removeVideoWidgets()

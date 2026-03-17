@@ -4,6 +4,7 @@
 #include <QMutexLocker>
 #include <QWaitCondition>
 #include <QMap>
+#include <QList>
 
 class RenderThread : public QThread
 {
@@ -13,7 +14,7 @@ public:
     explicit RenderThread(QObject *parent = nullptr);
     ~RenderThread() override;
 
-    void open(const QString& url, const QMap<QString, QString>& properties);
+    void open(const QStringList& urls, const QMap<QString, QString>& properties);
     void pause(bool pause = true);
     bool isPaused();
     void nextFrame();
@@ -26,7 +27,7 @@ signals:
 protected:
     void run() override;
 
-    QString url;
+    QStringList urls;
     QString properties;
 
 private:

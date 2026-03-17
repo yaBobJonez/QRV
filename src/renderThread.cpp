@@ -16,14 +16,14 @@ RenderThread::~RenderThread()
     wait();
 }
 
-void RenderThread::open(const QString& url, const QMap<QString, QString>& properties)
+void RenderThread::open(const QStringList& urls, const QMap<QString, QString>& properties)
 {
     QStringList pairs;
     for (auto [k, v] : properties.asKeyValueRange())
         pairs << QString("%1=%2").arg(k, v);
     
     QMutexLocker locker(&mutex);
-    this->url = url;
+    this->urls = urls;
     this->properties = pairs.join(' ');
     switchStreamRequested = true;
 }
@@ -52,15 +52,20 @@ void RenderThread::run()
 {
     while (!isInterruptionRequested()) {
         QString pipelineStr = QString(
-            "rtspsrc location=\"%1\" onvif-mode=true %2 "
+            "fallbackswitch name=fs "
             "! decodebin ! videoconvert "
-            "! appsink name=output caps=video/x-raw,format=BGRx drop=true"
+            "! appsink name=output caps=video/x-raw,format=BGRx drop=true "
         );
         {
             QMutexLocker locker(&mutex);
-            pipelineStr = pipelineStr
-                .arg(url)
-                .arg(properties);
+            for (auto& url : this->urls) {
+                pipelineStr += QString(
+                    "rtspsrc location=\"%1\" onvif-mode=true %2 "
+                    "! parsebin "
+                    "! fs. "
+                ).arg(url)
+                 .arg(properties);
+            }
             switchStreamRequested = false;
         }
 
