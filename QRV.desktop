@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=QRV
+GenericName=Video Surveillance
+Comment=A video surveillance monitoring software
+Exec=/usr/bin/QRV
+Icon=video-display
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;Network;TV;Monitor;Security;Qt;
+Keywords=camera;ipcam;nvr;cctv;monitor;security;surveillance;

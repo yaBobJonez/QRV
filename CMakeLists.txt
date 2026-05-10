@@ -1,17 +1,20 @@
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.28)
 project(QRV LANGUAGES CXX)
 option(DEMO_MODE "Mask private details for demonstration" OFF)
 
 
+include(cmake/CPM.cmake)
 find_package(PkgConfig REQUIRED)
+
 find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network LinguistTools)
-find_package(tomlplusplus REQUIRED)
 pkg_check_modules(GStreamer REQUIRED IMPORTED_TARGET
     gstreamer-1.0
     gstreamer-app-1.0
     gstreamer-pbutils-1.0
 )
-add_subdirectory(third-party)
+CPMAddPackage("gh:danielaparker/jsoncons#v1.7.0")
+CPMAddPackage("gh:marzer/tomlplusplus#v3.4.0")
+
 
 qt_standard_project_setup()
 
@@ -80,20 +83,50 @@ target_link_libraries(QRV
         Qt::Network
         PkgConfig::GStreamer
         tomlplusplus::tomlplusplus
-        jsoncons::jsoncons
+        jsoncons
 )
 
-include(GNUInstallDirs)
+
+find_program(REDHAT_BASED rpm)
+find_program(DEBIAN_BASED dpkg)
 
 install(TARGETS QRV
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
+
+if(LINUX)
+    install(FILES "QRV.desktop" DESTINATION "share/applications")
+endif()
 
 qt_generate_deploy_app_script(
     TARGET QRV
     OUTPUT_SCRIPT deploy_script
     NO_UNSUPPORTED_PLATFORM_ERROR
 )
-install(SCRIPT ${deploy_script})
+if(NOT REDHAT_BASED AND NOT DEBIAN_BASED)
+    install(SCRIPT ${deploy_script})
+endif()
+
+
+set(CPACK_PACKAGE_NAME "QRV")
+set(CPACK_PACKAGE_VENDOR "Mykhailo Stetsiuk")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "A video surveillance monitoring software")
+set(CPACK_PACKAGE_VERSION_MAJOR "1")
+set(CPACK_PACKAGE_VERSION_MINOR "0")
+set(CPACK_PACKAGE_VERSION_PATCH "0")
+set(CPACK_VERBATIM_VARIABLES TRUE)
+
+if(WIN32)
+    set(CPACK_GENERATOR "NSIS")
+elseif(REDHAT_BASED)
+    set(CPACK_GENERATOR "RPM")
+    set(CPACK_RPM_PACKAGE_REQUIRES "libgstfallbackswitch.so")
+elseif(DEBIAN_BASED)
+    set(CPACK_GENERATOR "DEB")
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "gstreamer1.0-fallbackswitch")
+else()
+    set(CPACK_GENERATOR "ZIP")
+endif()
+
+include(CPack)
