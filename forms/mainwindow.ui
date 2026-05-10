@@ -94,11 +94,6 @@
         </item>
        </layout>
       </widget>
-      <widget class="QWidget" name="tab_playback">
-       <attribute name="title">
-        <string>Playback</string>
-       </attribute>
-      </widget>
       <widget class="QWidget" name="tab_devices">
        <attribute name="title">
         <string>Devices</string>
@@ -174,10 +169,31 @@
         </item>
        </layout>
       </widget>
-      <widget class="QWidget" name="tab_settings">
+      <widget class="QWidget" name="tab_about">
        <attribute name="title">
-        <string>Settings</string>
+        <string>About</string>
        </attribute>
+       <layout class="QVBoxLayout" name="verticalLayout_4">
+        <item>
+         <widget class="QLabel" name="label">
+          <property name="text">
+           <string>&lt;div align=&quot;center&quot;&gt;
+&lt;h1&gt;Qt RTSP Viewer v1.0&lt;/h1&gt;
+&lt;h2&gt;© 2026 Mykhailo Stetsiuk&lt;/h2&gt;
+&lt;p&gt;A video surveillance monitoring software.&lt;/p&gt;
+&lt;/div&gt;
+&lt;hr&gt;
+&lt;p&gt;This software uses portions of the following libraries:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Qt 6, provided under GNU Lesser General Public License v3; © The Qt Company Ltd. and other copyright holders&lt;/li&gt;
+&lt;li&gt;GStreamer, provided under GNU Lesser General Public License v2.1 or newer; © GStreamer developers&lt;/li&gt;
+&lt;li&gt;toml++, provided under MIT License; © Mark Gillard&lt;/li&gt;
+&lt;li&gt;jsoncons, provided under Boost Software License 1.0; © Daniel Parker&lt;/li&gt;
+&lt;/ul&gt;</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
       </widget>
      </widget>
     </item>

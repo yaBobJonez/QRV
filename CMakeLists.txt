@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.19)
 project(QRV LANGUAGES CXX)
+option(DEMO_MODE "Mask private details for demonstration" OFF)
+
 
 find_package(PkgConfig REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Core Widgets Network LinguistTools)
@@ -7,6 +9,7 @@ find_package(tomlplusplus REQUIRED)
 pkg_check_modules(GStreamer REQUIRED IMPORTED_TARGET
     gstreamer-1.0
     gstreamer-app-1.0
+    gstreamer-pbutils-1.0
 )
 add_subdirectory(third-party)
 
@@ -65,6 +68,10 @@ qt_add_translations(
 )
 
 target_include_directories(QRV PRIVATE ${CMAKE_SOURCE_DIR}/include)
+
+if(DEMO_MODE)
+    target_compile_definitions(QRV PRIVATE PRIVACY_MASKS)
+endif()
 
 target_link_libraries(QRV
     PRIVATE

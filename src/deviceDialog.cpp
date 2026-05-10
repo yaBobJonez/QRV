@@ -12,6 +12,9 @@ DeviceDialog::DeviceDialog(QNetworkAccessManager *nm, const QString& driversPath
     , nm(nm), driversDir(driversPath, "*.toml"), device(device)
 {
     ui->setupUi(this);
+#ifdef PRIVACY_MASKS
+    ui->ipEdit->setEchoMode(QLineEdit::Password);
+#endif
     
     on_driversRefreshBtn_clicked();
     if (device) {

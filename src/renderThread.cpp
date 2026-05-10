@@ -2,6 +2,7 @@
 #include <QImage>
 #include <gst/gst.h>
 #include <gst/app/gstappsink.h>
+#include <gst/pbutils/pbutils.h>
 
 RenderThread::RenderThread(QObject *parent)
 : QThread(parent)
@@ -71,17 +72,51 @@ void RenderThread::run()
 
         GError *error = nullptr;
         GstElement *pipeline = gst_parse_launch(pipelineStr.toUtf8().constData(), &error);
-        if (!pipeline) {
+        if (error) {
             emit openError(error->message);
             g_error_free(error);
-            msleep(500);
+            if (pipeline)
+                gst_object_unref(pipeline);
+            msleep(1000);
             continue;
         }
+        GstBus *bus = gst_element_get_bus(pipeline);
         GstElement *appsink = gst_bin_get_by_name(GST_BIN(pipeline), "output");
 
         gst_element_set_state(pipeline, GST_STATE_PLAYING);
-        GstClockTime initialPts = G_GINT64_CONSTANT(2208988800) * GST_SECOND;
 
+        GstMessage *msg = gst_bus_timed_pop_filtered(
+            bus, 500 * GST_MSECOND,
+            (GstMessageType)(GST_MESSAGE_ERROR | GST_MESSAGE_ELEMENT)
+        );
+        if (msg) {
+            if (gst_is_missing_plugin_message(msg)) {
+                gchar *desc = gst_missing_plugin_message_get_description(msg);
+                gchar *detail = gst_missing_plugin_message_get_installer_detail(msg);
+                emit openError(tr("missing plugin %1: %2").arg(detail).arg(desc));
+                g_free(desc);
+                g_free(detail);
+            } else if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_ERROR) {
+                GError *err = nullptr;
+                gchar *debug = nullptr;
+                gst_message_parse_error(msg, &err, &debug);
+                emit openError(err ? err->message : tr("unknown GStreamer error"));
+                g_error_free(err);
+                g_free(debug);
+            }
+            gst_message_unref(msg);
+            if (bus)
+                gst_object_unref(bus);
+            if (appsink)
+                gst_object_unref(appsink);
+            if (pipeline) {
+                gst_element_set_state(pipeline, GST_STATE_NULL);
+                gst_object_unref(pipeline);
+            }
+            msleep(1000);
+            continue;
+        }
+        
         while (!isInterruptionRequested() && !switchStreamRequested) {
             GstSample *sample = gst_app_sink_try_pull_sample(GST_APP_SINK(appsink), GST_SECOND);
             if (!sample) {
@@ -105,6 +140,9 @@ void RenderThread::run()
             gst_structure_get_int(structure, "height", &height);
             if (gst_buffer_map(buffer, &map, GST_MAP_READ)) {
                 QImage frame(map.data, width, height, QImage::Format_RGB32);
+#ifdef PRIVACY_MASKS
+                frame = frame.scaled(width / 50, height / 50).scaled(width, height);
+#endif
                 emit newFrame(timestamp, frame);
                 gst_buffer_unmap(buffer, &map);
             }
@@ -120,6 +158,8 @@ void RenderThread::run()
             gst_sample_unref(sample);
         }
 
+        if (bus)
+            gst_object_unref(bus);
         if (appsink)
             gst_object_unref(appsink);
         if (pipeline) {

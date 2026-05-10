@@ -1,5 +1,9 @@
 {
     "cmake.options.statusBarVisibility": "visible",
     "cmake.buildDirectory": "${workspaceFolder}/builds/${buildKit}/${buildType}",
-    "cmake.useCMakePresets": "never"
+    "cmake.useCMakePresets": "never",
+    "cmake.configureSettings": {
+        "DEMO_MODE": "ON"
+    },
+    "cmake.configureArgs": []
 }
