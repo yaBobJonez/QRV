@@ -1,4 +1,3 @@
-#include "../include/viewGrid.h"
 #include <QHeaderView>
 #include <QMimeData>
 #include <QMenu>
@@ -7,8 +6,9 @@
 #include <QJsonArray>
 #include <QApplication>
 #include <QClipboard>
-#include "../include/viewPropertiesDialog.h"
-#include "../include/driver.h"
+#include "viewPropertiesDialog.h"
+#include "driver.h"
+#include "viewGrid.h"
 
 ViewGrid::ViewGrid(DeviceModel *model, QWidget *parent)
 : QTableWidget(2, 2, parent)
@@ -70,8 +70,10 @@ QJsonObject ViewGrid::save() const
 void ViewGrid::showContextMenu(const QPoint &pos)
 {
     QModelIndex index = indexAt(pos);
+
     if (!index.isValid())
         return;
+    
     auto widget = cellWidget(index.row(), index.column());
 
     QMenu menu(this);
@@ -112,8 +114,10 @@ void ViewGrid::dragMoveEvent(QDragMoveEvent *event)
 void ViewGrid::dropEvent(QDropEvent *event)
 {
     QModelIndex index = indexAt(event->position().toPoint());
+
     if (!index.isValid())
         return;
+    
     int row = index.row();
     int column = index.column();
 
@@ -177,12 +181,15 @@ void ViewGrid::removeVideoWidgets()
 {
     bool empty = true;
     for (const auto& index : selectedIndexes())
-        if (cellWidget(index.row(), index.column()))
-            { empty = false; break; }
+        if (cellWidget(index.row(), index.column())) {
+            empty = false;
+            break;
+        }
     if (empty) return;
 
     if (QMessageBox::question(this, tr("Confirmation"), tr("Remove selected view(s)?")) != QMessageBox::Yes)
         return;
+    
     for (const auto& index : selectedIndexes()) {
         const int r = index.row();
         const int c = index.column();
@@ -194,12 +201,13 @@ void ViewGrid::mergeSelectedCells()
 {
     if (selectedRanges().empty())
         return;
+
     auto range = selectedRanges()[0];
-    
     for (size_t r = range.topRow(); r <= range.bottomRow(); r++) {
         for (size_t c = range.leftColumn(); c <= range.rightColumn(); c++) {
             if (r == range.topRow() && c == range.leftColumn())
                 continue;
+            
             removeCellWidget(r, c);
             if (rowSpan(r, c) > 1 || columnSpan(r, c) > 1)
                 setSpan(r, c, 1, 1);
@@ -214,6 +222,7 @@ void ViewGrid::splitSelectedCells()
     for (const auto& index : selectedIndexes()) {
         const int r = index.row();
         const int c = index.column();
+
         if (rowSpan(r, c) > 1 || columnSpan(r, c) > 1)
             setSpan(r, c, 1, 1);
     }
@@ -224,13 +233,16 @@ void ViewGrid::copySelectedVideo()
 {
     if (selectedIndexes().size() != 1)
         return;
+
     QModelIndex index = selectedIndexes()[0];
+
     if (!index.isValid())
         return;
+    
     auto widget = cellWidget(index.row(), index.column());
-
     if (auto videoWidget = dynamic_cast<VideoWidget*>(widget)) {
         QJsonDocument doc(videoWidget->save());
+
         QMimeData *mime = new QMimeData;
         mime->setData("application/vnd.qrv.device", doc.toJson());
         QApplication::clipboard()->setMimeData(mime);
@@ -247,13 +259,16 @@ void ViewGrid::cutSelectedVideo()
 void ViewGrid::pasteVideo()
 {
     const QMimeData *mime = QApplication::clipboard()->mimeData();
+
     if (!mime->hasFormat("application/vnd.qrv.device"))
         return;
+    
     QJsonDocument doc = QJsonDocument::fromJson(mime->data("application/vnd.qrv.device"));
 
     for (const auto& index : selectedIndexes()) {
         const int r = index.row();
         const int c = index.column();
+        
         const auto videoWidget = new VideoWidget(model, this);
         videoWidget->load(doc.object());
         setCellWidget(r, c, videoWidget);

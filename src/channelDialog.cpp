@@ -1,8 +1,8 @@
 #include <QMessageBox>
 #include <QRegularExpressionValidator>
-#include "../include/channelDialog.h"
-#include "../include/driver.h"
-#include "../forms/ui_channelDialog.h"
+#include "channelDialog.h"
+#include "driver.h"
+#include "ui_channelDialog.h"
 
 ChannelDialog::ChannelDialog(QNetworkAccessManager *nm, NVR *nvr, Channel *channel, QWidget *parent)
     : QDialog(parent)

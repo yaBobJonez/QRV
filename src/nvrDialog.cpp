@@ -1,8 +1,8 @@
-#include "../include/nvrDialog.h"
-#include "../include/driver.h"
-#include "../forms/ui_deviceDialog.h"
 #include <QMessageBox>
 #include <QList>
+#include "nvrDialog.h"
+#include "driver.h"
+#include "ui_deviceDialog.h"
 
 NvrDialog::NvrDialog(QNetworkAccessManager *nm, const QString& driversPath, NVR *nvr, QWidget *parent)
 : DeviceDialog(nm, driversPath + "/NVR", nvr, parent)
@@ -38,12 +38,12 @@ void NvrDialog::applyChanges()
             device->driver->getStatuses([this, nvr](jsoncons::json statuses) {
                 for (const auto& channel : nvr->channels) {
                     auto stream = QString::number(channel.get()->stream).toStdString();
+                    
                     if (statuses.contains(stream))
                         channel.get()->status = statuses[stream].as_bool()
                             ? tr("Online")
                             : tr("Offline");
                 }
-                
                 accept();
             });
         }
@@ -54,21 +54,23 @@ void NvrDialog::applyChanges()
                 QUuid id = QUuid(channel["id"].as_string());
                 QString name = QString::fromStdString(channel["name"].as_string());
                 int stream = channel["stream"].as<int>();
+
                 QList<int> substreams;
                 for (const int s : channel["substreams"].as<std::vector<int>>())
                     substreams.append(s);
+                
                 nvr->addChannel(new Channel(nvr, id, name, stream, substreams));
             }
 
             device->driver->getStatuses([this, nvr](jsoncons::json statuses) {
                 for (const auto& channel : nvr->channels) {
                     auto stream = QString::number(channel.get()->stream).toStdString();
+
                     if (statuses.contains(stream))
                         channel.get()->status = statuses[stream].as_bool()
                             ? tr("Online")
                             : tr("Offline");
                 }
-                
                 accept();
             });
         });

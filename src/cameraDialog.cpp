@@ -1,7 +1,7 @@
-#include "../include/cameraDialog.h"
-#include "../include/driver.h"
-#include "../forms/ui_deviceDialog.h"
 #include <QMessageBox>
+#include "cameraDialog.h"
+#include "driver.h"
+#include "ui_deviceDialog.h"
 
 CameraDialog::CameraDialog(QNetworkAccessManager *nm, const QString& driversPath, Camera *camera, QWidget *parent)
 : DeviceDialog(nm, driversPath + "/camera", camera, parent)

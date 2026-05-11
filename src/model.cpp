@@ -1,10 +1,9 @@
-#include "../include/model.h"
 #include <QFile>
 #include <QIcon>
 #include <QJsonArray>
 #include <QStandardPaths>
-#include "../include/model.h"
-#include "../include/driver.h"
+#include "model.h"
+#include "driver.h"
 
 DeviceModel::DeviceModel(QNetworkAccessManager *nm, QObject *parent)
 : nm(nm), QAbstractItemModel(parent)
@@ -80,11 +79,11 @@ QModelIndex DeviceModel::parent(const QModelIndex &index) const
 
     auto child = static_cast<Streamable*>(index.internalPointer());
     NVR *parent = child->parent;
+
     if (parent)
         for (size_t i = 0; i < devices.size(); i++)
             if (devices[i].get() == parent)
                 return createIndex(i, 0, parent);
-
     return {};
 }
 
@@ -113,10 +112,12 @@ QStringList DeviceModel::mimeTypes() const
 QMimeData *DeviceModel::mimeData(const QModelIndexList &indexes) const
 {
     auto mimeData = new QMimeData();
+
     if (indexes.size() != columnCount() || !indexes[0].isValid())
         return mimeData;
     
     auto streamable = static_cast<Streamable*>(indexes[0].internalPointer());
+
     if (dynamic_cast<NVR*>(streamable) == nullptr)
         mimeData->setData("application/vnd.qrv.device-uuid", streamable->id.toRfc4122());
     return mimeData;
@@ -125,6 +126,7 @@ QMimeData *DeviceModel::mimeData(const QModelIndexList &indexes) const
 void DeviceModel::load(const QString &filename)
 {
     QFile file(filename);
+
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         qWarning() << "Could not open file for reading:" << filename;
         return;
@@ -143,9 +145,10 @@ void DeviceModel::load(const QString &filename)
     for (const QJsonValue& value : deviceArray) {
         if (!value.isObject())
             continue;
-        QJsonObject deviceJson = value.toObject();
         
+        QJsonObject deviceJson = value.toObject();
         QString type = deviceJson["type"].toString();
+        
         if (type == "NVR") {
             auto nvr = NVR::load(nm, deviceJson);
             for (const auto& channel : nvr->channels)
@@ -166,6 +169,7 @@ void DeviceModel::load(const QString &filename)
 void DeviceModel::save(const QString &filename)
 {
     QFile file(filename);
+
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         qWarning() << "Could not open file for writing:" << filename;
         return;
@@ -185,14 +189,17 @@ void DeviceModel::save(const QString &filename)
 void DeviceModel::addDevice(Device *device)
 {
     beginInsertRows(QModelIndex(), devices.size(), devices.size());
+
     devices.push_back(std::unique_ptr<Device>(device));
     byId[device->id] = device;
+    
     endInsertRows();
 }
 
 void DeviceModel::addChannel(Channel *channel)
 {
     NVR* nvr = dynamic_cast<NVR*>(channel->parent);
+
     if (!nvr)
         return;
 
@@ -207,8 +214,10 @@ void DeviceModel::addChannel(Channel *channel)
     size_t row = nvr->channels.size();
 
     beginInsertRows(parentIndex, row, row);
+
     nvr->addChannel(channel);
     byId[channel->id] = channel;
+    
     endInsertRows();
 }
 
@@ -218,11 +227,13 @@ void DeviceModel::removeStreamable(const QModelIndex &index)
     auto streamable = static_cast<Streamable*>(index.internalPointer());
     
     beginRemoveRows(index.parent(), row, row);
+
     if (index.parent().isValid()) {
         auto nvr = static_cast<NVR*>(index.parent().internalPointer());
         nvr->channels.erase(nvr->channels.begin() + row);
     } else
         devices.erase(devices.begin() + row);
     byId.remove(streamable->id);
+    
     endRemoveRows();
 }

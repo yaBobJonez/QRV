@@ -1,15 +1,17 @@
 #include <QJsonArray>
 #include <QJsonValue>
-#include "../include/devices.h"
-#include "../include/driver.h"
+#include "devices.h"
+#include "driver.h"
 
 int Streamable::row() const
 {
     if (parent == nullptr)
         return 0;
+    
     for (size_t i = 0; i < parent->channels.size(); i++)
         if (parent->channels[i].get() == this)
             return i;
+    
     Q_ASSERT(false); // Should never happen
     return -1;
 }

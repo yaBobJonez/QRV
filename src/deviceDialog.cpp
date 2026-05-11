@@ -1,10 +1,10 @@
 #include <QDesktopServices>
 #include <QMessageBox>
 #include <QHostAddress>
-#include "../include/deviceDialog.h"
-#include "../include/devices.h"
-#include "../include/driver.h"
-#include "../forms/ui_deviceDialog.h"
+#include "deviceDialog.h"
+#include "devices.h"
+#include "driver.h"
+#include "ui_deviceDialog.h"
 
 DeviceDialog::DeviceDialog(QNetworkAccessManager *nm, const QString& driversPath, Device *device, QWidget *parent)
     : QDialog(parent)

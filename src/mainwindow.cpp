@@ -1,12 +1,12 @@
 #include <QStandardPaths>
 #include <QMessageBox>
 #include <QMenu>
-#include "../include/mainwindow.h"
-#include "../include/nvrDialog.h"
-#include "../include/cameraDialog.h"
-#include "../include/channelDialog.h"
-#include "../forms/ui_mainwindow.h"
-#include "../include/mainwindow.h"
+#include "mainwindow.h"
+#include "nvrDialog.h"
+#include "cameraDialog.h"
+#include "channelDialog.h"
+#include "mainwindow.h"
+#include "ui_mainwindow.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -30,17 +30,17 @@ MainWindow::MainWindow(QWidget *parent)
 
     dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     configDir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    model = new DeviceModel(nm, this);
 
+    model = new DeviceModel(nm, this);
     ui->devicesTree->setModel(model);
     ui->live_devicesTree->setModel(model);
     ui->live_viewPager->model = model;
-    ui->live_viewPager->load(configDir + "/layout.json");
-
-    ui->live_devicesTree->expandAll();
     connect(model, &QAbstractItemModel::rowsInserted, ui->devicesTree, [&](const QModelIndex &parent, int first, int last){
         ui->devicesTree->expandRecursively(parent); 
     });
+
+    ui->live_viewPager->load(configDir + "/layout.json");
+    ui->live_devicesTree->expandAll();
     ui->devicesTree->expandAll();
 }
 
@@ -59,8 +59,10 @@ void MainWindow::on_addNvr()
 void MainWindow::on_addChannel()
 {
     auto index = ui->devicesTree->currentIndex();
+
     if (!index.isValid())
         return;
+    
     auto selectedItem = static_cast<Streamable*>(index.internalPointer());
 
     if (auto nvr = dynamic_cast<NVR*>(selectedItem)) {
@@ -80,8 +82,10 @@ void MainWindow::on_addCamera()
 void MainWindow::on_editDeviceBtn_clicked()
 {
     QModelIndex index = ui->devicesTree->currentIndex();
+
     if (!index.isValid())
         return;
+    
     auto selectedItem = static_cast<Streamable*>(index.internalPointer());
     
     if (auto nvr = dynamic_cast<NVR*>(selectedItem)) {
@@ -99,6 +103,7 @@ void MainWindow::on_editDeviceBtn_clicked()
 void MainWindow::on_deleteDeviceBtn_clicked()
 {
     QModelIndex index = ui->devicesTree->currentIndex();
+    
     if (!index.isValid())
         return;
     

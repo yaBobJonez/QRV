@@ -1,9 +1,9 @@
-#include "../include/gridPager.h"
 #include <QMessageBox>
 #include <QFile>
 #include <QJsonArray>
-#include "../include/viewGrid.h"
-#include "../include/pagePropertiesDialog.h"
+#include "gridPager.h"
+#include "viewGrid.h"
+#include "pagePropertiesDialog.h"
 
 GridPager::GridPager(QWidget *parent)
 : QTabWidget(parent)
@@ -18,6 +18,7 @@ GridPager::GridPager(QWidget *parent)
 void GridPager::load(const QString &filename)
 {
     QFile file(filename);
+
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         qWarning() << "Could not open file for reading:" << filename;
         addPage();
@@ -37,8 +38,8 @@ void GridPager::load(const QString &filename)
     QJsonArray json = doc.array();
     for (const QJsonValueRef value : json) {
         QJsonObject page = value.toObject();
-        
         QString name = page["name"].toString();
+
         const auto grid = new ViewGrid(model);
         grid->load(page);
         addPage(grid, name);
@@ -51,6 +52,7 @@ void GridPager::load(const QString &filename)
 void GridPager::save(const QString &filename) const
 {
     QFile file(filename);
+
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         qWarning() << "Could not open file for writing:" << filename;
         return;
@@ -72,18 +74,23 @@ void GridPager::addPage(QWidget *grid, QString name)
 {
     if (grid == nullptr)
         grid = new ViewGrid(model);
+    
     if (name.isEmpty())
         name = QString::number(nextAvailableIndex++);
+    
     addTab(grid, name);
 }
 
 void GridPager::detachPage()
 {
     int index = currentIndex();
+
     if (index == -1)
         return;
+    
     QWidget *page = widget(index);
     QString name = tabText(index);
+
     removeTab(currentIndex());
     page->setParent(nullptr);
     page->installEventFilter(this);
@@ -95,8 +102,10 @@ void GridPager::detachPage()
 void GridPager::editPageProperties()
 {
     int index = currentIndex();
+
     if (index == -1)
         return;
+    
     PagePropertiesDialog dlg(this, index, this);
     dlg.exec();
 }
@@ -105,8 +114,10 @@ void GridPager::removePage()
 {
     if (count() < 1)
         return;
+    
     if (QMessageBox::question(this, tr("Confirmation"), tr("Remove current page?")) != QMessageBox::Yes)
         return;
+    
     currentWidget()->deleteLater();
     removeTab(currentIndex());
 }
@@ -117,9 +128,10 @@ bool GridPager::eventFilter(QObject *obj, QEvent *event)
         if (auto page = qobject_cast<ViewGrid*>(obj)) {
             int index = page->property("index").toInt();
             QString name = page->windowTitle();
-            insertTab(index, page, name);
 
+            insertTab(index, page, name);
             page->removeEventFilter(this);
+            
             event->ignore();
             return true;
         }

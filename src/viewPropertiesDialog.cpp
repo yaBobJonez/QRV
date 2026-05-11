@@ -1,5 +1,5 @@
-#include "../include/viewPropertiesDialog.h"
-#include "../forms/ui_viewPropertiesDialog.h"
+#include "viewPropertiesDialog.h"
+#include "ui_viewPropertiesDialog.h"
 
 ViewPropertiesDialog::ViewPropertiesDialog(VideoWidget *videoWidget, QWidget *parent)
 : QDialog(parent)
@@ -23,5 +23,6 @@ void ViewPropertiesDialog::on_buttonBox_accepted()
     videoWidget->substreams = ui->substreamCombo->currentText();
     videoWidget->setProtocols(protocols[ui->transportProtocolCombo->currentIndex()]);
     videoWidget->setLatency(ui->latencySpin->value());
+    
     accept();
 }

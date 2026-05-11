@@ -1,4 +1,3 @@
-#include "../include/videoWidget.h"
 #include <QTimeZone>
 #include "videoWidget.h"
 
@@ -25,6 +24,7 @@ void VideoWidget::load(const QJsonObject &json)
     setStreamable(QUuid(json["streamable"].toString()));
     setLatency(json["latency"].toInt());
     setProtocols(json["protocols"].toString());
+
     play(QDateTime::fromString(json["time"].toString(), Qt::ISODate));
     if (json["paused"].toBool())
         setPaused(true);
@@ -45,7 +45,9 @@ QStringList VideoWidget::rtspUrls(QUuid id)
 {
     if (!model->byId.contains(id))
         return {};
+    
     Streamable *streamable = model->byId[id];
+
     QStringList urls;
     if (auto channel = dynamic_cast<Channel*>(streamable)) {
         for (int sub : channel->substreams)
@@ -54,11 +56,13 @@ QStringList VideoWidget::rtspUrls(QUuid id)
                 ? channel->parent->driver->getLiveUrl(channel->stream, sub)
                 : channel->parent->driver->getPlaybackUrl(channel->stream, sub)
             );
-    } else if (auto camera = dynamic_cast<Camera*>(streamable))
-        if (isLive)
-            urls << camera->driver->getLiveUrl(1, 1);
-        else
-            urls << camera->driver->getPlaybackUrl(1, 1);
+    } else if (auto camera = dynamic_cast<Camera*>(streamable)) {
+        urls << (
+            isLive
+            ? camera->driver->getLiveUrl(1, 1)
+            : camera->driver->getPlaybackUrl(1, 1)
+        );
+    }
     return urls;
 }
 
@@ -66,10 +70,11 @@ QString VideoWidget::timeFormat(QUuid id)
 {
     if (!model->byId.contains(id))
         return "";
+    
     Streamable *streamable = model->byId[id];
     if (auto channel = dynamic_cast<Channel*>(streamable))
         return channel->parent->driver->getTimestampFormat();
-    else if (auto camera = dynamic_cast<Camera*>(streamable))
+    if (auto camera = dynamic_cast<Camera*>(streamable))
         return camera->driver->getTimestampFormat();
     return "";
 }
@@ -93,11 +98,13 @@ void VideoWidget::setStreamable(QUuid id)
 void VideoWidget::play(const QDateTime &dt)
 {
     startTime = dt;
+
     QStringList urls;
     if (isLive)
         urls = this->urls;
     else for (const auto& url : this->urls)
         urls << url.arg(startTime.toString(this->timestampFormat));
+    
     thread->open(urls, properties);
     thread->start();
 }
@@ -105,11 +112,13 @@ void VideoWidget::play(const QDateTime &dt)
 void VideoWidget::seek(int relPos)
 {
     startTime = currTime.addSecs(relPos);
+
     QStringList urls;
     if (isLive)
         urls = this->urls;
     else for (const auto& url : this->urls)
         urls << url.arg(startTime.toString(this->timestampFormat));
+    
     thread->open(urls, properties);
     thread->nextFrame();
 }

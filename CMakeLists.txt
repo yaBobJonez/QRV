@@ -70,7 +70,9 @@ qt_add_translations(
     TS_FILES QRV_en_US.ts
 )
 
-target_include_directories(QRV PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(QRV PRIVATE "include")
+
+set_target_properties(QRV PROPERTIES AUTOUIC_SEARCH_PATHS "forms")
 
 if(DEMO_MODE)
     target_compile_definitions(QRV PRIVATE PRIVACY_MASKS)
