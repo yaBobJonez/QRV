@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.28)
 project(QRV LANGUAGES CXX)
+option(BUILD_TESTS "Build QRV tests" OFF)
 option(DEMO_MODE "Mask private details for demonstration" OFF)
 
 
@@ -123,7 +124,7 @@ if(WIN32)
     set(CPACK_GENERATOR "NSIS")
 elseif(REDHAT_BASED)
     set(CPACK_GENERATOR "RPM")
-    set(CPACK_RPM_PACKAGE_REQUIRES "libgstfallbackswitch.so")
+    set(CPACK_RPM_PACKAGE_REQUIRES "libgstfallbackswitch.so()(64bit)")
 elseif(DEBIAN_BASED)
     set(CPACK_GENERATOR "DEB")
     set(CPACK_DEBIAN_PACKAGE_DEPENDS "gstreamer1.0-fallbackswitch")
@@ -132,3 +133,7 @@ else()
 endif()
 
 include(CPack)
+
+if(BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

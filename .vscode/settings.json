@@ -3,7 +3,8 @@
     "cmake.buildDirectory": "${workspaceFolder}/builds/${buildKit}/${buildType}",
     "cmake.useCMakePresets": "never",
     "cmake.configureSettings": {
-        "DEMO_MODE": "ON"
+        "DEMO_MODE": "ON",
+        "BUILD_TESTS": "ON"
     },
     "cmake.configureArgs": []
 }

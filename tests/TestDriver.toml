@@ -1,0 +1,22 @@
+[view.live]
+url = "/live/{stream}/{substream}"
+
+[view.playback]
+url = "/playback/{stream}/{substream}"
+timestamp.format = "yyyyMMddHHmmss"
+
+[session.verify]
+path = "/auth/1"
+on.response = "status"
+
+[channels.list]
+path = "/channels"
+on.response = "@"
+
+[device.status]
+path = "/deviceStatus/1"
+on.response = "status"
+
+[channels.status]
+path = "/channelStatus/{stream}"
+on.response = "status"
