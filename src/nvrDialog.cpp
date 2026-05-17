@@ -51,7 +51,7 @@ void NvrDialog::applyChanges()
             nvr->channels.clear();
             
             for (const auto& channel : channels.array_range()) {
-                QUuid id = QUuid(channel["id"].as_string());
+                QUuid id = QUuid::createUuid();
                 QString name = QString::fromStdString(channel["name"].as_string());
                 int stream = channel["stream"].as<int>();
 

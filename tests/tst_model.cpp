@@ -16,6 +16,7 @@ private slots:
     void testDataAndHeader();
     void testMimeTypesAndMimeData();
     void testById();
+    void testByIdForNvrWithChannels();
     void testLoadSave();
 
 private:
@@ -157,6 +158,18 @@ void ModelTest::testById() {
     QCOMPARE(model->byId.value(nvr->id)->name, "ByIdNVR");
     QCOMPARE(model->byId.value(camera->id)->name, "ByIdCamera");
     QCOMPARE(model->byId.value(channel->id)->name, "ByIdChannel");
+}
+
+void ModelTest::testByIdForNvrWithChannels() {
+    auto *nvr = createTestNvr("My NVR");
+    auto *channel = new Channel(nvr, QUuid::createUuid(), "Sample channel", 7, {1});
+    nvr->addChannel(channel);
+
+    model->addDevice(nvr);
+
+    QVERIFY(model->byId.contains(nvr->id));
+    QVERIFY(model->byId.contains(channel->id));
+    QCOMPARE(model->byId.value(channel->id)->name, "Sample channel");
 }
 
 void ModelTest::testLoadSave() {

@@ -192,6 +192,11 @@ void DeviceModel::addDevice(Device *device)
 
     devices.push_back(std::unique_ptr<Device>(device));
     byId[device->id] = device;
+
+    if (auto nvr = dynamic_cast<NVR*>(device)) {
+        for (const auto& channel : nvr->channels)
+            byId[channel->id] = channel.get();
+    }
     
     endInsertRows();
 }
