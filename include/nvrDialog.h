@@ -15,4 +15,7 @@ public:
     );
 
     void applyChanges() override;
+
+protected:
+    std::unique_ptr<NVR> pending;
 };

@@ -272,5 +272,6 @@ void ViewGrid::pasteVideo()
         const auto videoWidget = new VideoWidget(model, this);
         videoWidget->load(doc.object());
         setCellWidget(r, c, videoWidget);
+        videoWidget->restart();
     }
 }

@@ -39,6 +39,7 @@ void Driver::authenticate(std::function<void(bool)> callback)
         return;
     }
 
+    nm.networkAccessManager()->clearAccessCache();
     request("session.verify", [callback](jsoncons::json reply) {
         if (!reply.is_bool()) {
             QMessageBox::warning(nullptr, QObject::tr("Broken driver"), QObject::tr("session.verify must return bool reply"));

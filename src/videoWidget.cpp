@@ -21,7 +21,9 @@ VideoWidget::VideoWidget(DeviceModel *model, QWidget *parent)
 
 void VideoWidget::load(const QJsonObject &json)
 {
+    isLive = json.value("live").toBool(true);
     setStreamable(QUuid(json["streamable"].toString()));
+    substreams = json.value("substreams").toString(tr("Auto"));
     setLatency(json["latency"].toInt());
     setProtocols(json["protocols"].toString());
 
@@ -33,9 +35,11 @@ void VideoWidget::load(const QJsonObject &json)
 QJsonObject VideoWidget::save() const
 {
     QJsonObject json;
+    json["live"] = isLive;
     json["streamable"] = streamable.toString();
     json["time"] = currTime.toString(Qt::ISODate);
     json["paused"] = paused();
+    json["substreams"] = substreams;
     json["latency"] = latency();
     json["protocols"] = protocols();
     return json;

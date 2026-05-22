@@ -60,14 +60,6 @@ void DeviceDialog::on_buttonBox_accepted()
         QMessageBox::warning(this, tr("Invalid input"), tr("IP address is incorrect."));
         return;
     }
-    
-    if (device) {
-        device->name = ui->nameEdit->text().trimmed();
-        device->ip = ui->ipEdit->text().trimmed();
-        device->port = ui->portSpin->value();
-        device->username = ui->usernameEdit->text();
-        device->password = ui->passwordEdit->text();
-    }
 
     applyChanges();
 }
